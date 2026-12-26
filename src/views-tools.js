@@ -8,6 +8,7 @@ import {
   SOURCES,
   DATA_SNAPSHOT,
   MARKET_SHARE_NOTE,
+  USD_TO_INR,
 } from './data.js';
 import {
   getTool,
@@ -377,7 +378,7 @@ export function renderBriefPage() {
         </section>
 
         <section class="brief-section" id="brief-factcheck">
-          ${sectionHead('05 / Fact-check log', `${FACT_CHECKS.length} claims corrected or clarified.`, 'Each item shows what the brief claimed, what the checked source shows, and what changed in this tool. Open an item to inspect the source.')}
+          ${sectionHead('05 / Fact-check log', `${FACT_CHECKS.length} claims corrected or clarified.`, `Each item shows what the brief claimed, what the checked source shows, and what changed in this tool. Open an item to inspect the source. Brief quotes keep their original USD figures; checked findings are converted to INR at ₹${USD_TO_INR} = $1.`)}
           <div class="fact-list">${factItems}</div>
         </section>
 
@@ -386,7 +387,7 @@ export function renderBriefPage() {
           <div class="limits-card card">
             <ul class="limits-list">
               <li><strong>No vendor trials or demos were run.</strong> Product scores reflect the brief and published documentation, not hands-on benchmarking.</li>
-              <li><strong>Prices are list snapshots, not quotes.</strong> Taxes, currencies, regional plans, negotiated discounts, implementation partners, and staff costs are excluded.</li>
+              <li><strong>Prices are list snapshots, not quotes.</strong> Taxes, exchange-rate changes, regional plans, negotiated discounts, implementation partners, and staff costs are excluded.</li>
               <li><strong>Compliance is documented, not certified by us.</strong> BAA, DPA, residency, and consent duties must be confirmed with the vendor and your counsel before collecting data.</li>
               <li><strong>The 82.7% GA4 share is from the supplied brief.</strong> ${esc(MARKET_SHARE_NOTE)} No independent market-share measurement was performed.</li>
               <li><strong>Costs for quote-based tools are placeholders.</strong> Adobe Analytics, Snowplow, and BAA-tier product analytics need a written quote before approval.</li>

@@ -1,10 +1,15 @@
 // Signal dataset · vendor facts and list prices checked 24 December 2026.
-// Every cost figure is a planning estimate in USD, not a quote.
+// Every cost figure is a planning estimate in USD, not a quote. The app converts
+// USD amounts to INR for all displayed amounts at USD_TO_INR.
 // The supplied research brief is the base source. Material corrections are recorded in FACT_CHECKS.
 
 export const DATA_SNAPSHOT = '24 December 2026';
 export const DATA_REVIEWED = '2026-12-24';
 export const DATA_REVIEW_MAX_AGE_DAYS = 90;
+
+// Fixed planning rate: vendor USD list prices and budgets are shown in rupees
+// at this rate. Change this one number to convert the whole app differently.
+export const USD_TO_INR = 90;
 
 export const FAMILIES = {
   web: { label: 'Web analytics', color: '#2f7668' },
@@ -219,7 +224,7 @@ function matomoCalc(volume, profile) {
       amount: 0,
       basis: 'Self-hosted Community edition',
       confidence: 'medium',
-      note: 'No software licence fee. Servers, backups, engineering time, and premium plugin bundles (Team from €275/mo) are extra. Choose “Cloud only” to price Matomo Cloud.',
+      note: 'No software licence fee. Servers, backups, engineering time, and premium plugin bundles (Team from €275/mo, about ₹29,000/mo) are extra. Choose “Cloud only” to price Matomo Cloud.',
     };
   }
   const tier = pickMonthlyTier(v, MATOMO_CLOUD_TIERS);
@@ -250,7 +255,7 @@ function mixpanelCalc(volume, profile) {
       confidence: 'high',
       note: v <= 1_000_000
         ? 'Free plan includes 1M events/mo and 10K replays. Growth requires a card and raises the free allowance to 2M events/mo.'
-        : 'Growth starts at $0 with the first 2M events/mo free, but requires a card on file.',
+        : 'Growth starts at ₹0 with the first 2M events/mo free, but requires a card on file.',
     };
   }
   const monthly = interpolateMonthly(v, MIXPANEL_GROWTH_ANCHORS);
@@ -260,7 +265,7 @@ function mixpanelCalc(volume, profile) {
       amount: Math.max(amount, 25_000),
       basis: 'Enterprise (BAA-eligible) — planning placeholder',
       confidence: 'low',
-      note: 'Mixpanel offers a HIPAA BAA on qualifying Enterprise plans only. $25K/yr is a placeholder, not a list price; get a quote.',
+      note: 'Mixpanel offers a HIPAA BAA on qualifying Enterprise plans only. ₹22.5L/yr is a placeholder, not a list price; get a quote.',
     };
   }
   return {
@@ -279,7 +284,7 @@ function amplitudeCalc(volume, profile) {
       amount: 0,
       basis: 'Free / Plus — first 2M events/mo free',
       confidence: 'high',
-      note: 'Amplitude Free includes 2M events/mo with no card. Plus also starts at $0 with the first 2M events/mo free and adds paid features.',
+      note: 'Amplitude Free includes 2M events/mo with no card. Plus also starts at ₹0 with the first 2M events/mo free and adds paid features.',
     };
   }
   const monthly = interpolateMonthly(v, AMPLITUDE_PLUS_ANCHORS);
@@ -289,7 +294,7 @@ function amplitudeCalc(volume, profile) {
       amount: Math.max(amount, 25_000),
       basis: 'Growth / Enterprise (BAA-eligible) — planning placeholder',
       confidence: 'low',
-      note: 'Amplitude offers a HIPAA BAA on Growth and Enterprise plans only. $25K/yr is a placeholder, not a list price; get a quote.',
+      note: 'Amplitude offers a HIPAA BAA on Growth and Enterprise plans only. ₹22.5L/yr is a placeholder, not a list price; get a quote.',
     };
   }
   return {
@@ -388,12 +393,12 @@ export const TOOLS = [
       'Consent gaps can make reports incomplete; no EU-only processing option.',
     ],
     pricing: {
-      summary: 'Standard GA4 is free with no web event cap. Analytics 360 is quote-only; reported entry is near $50K/yr for the first 25M events/mo.',
+      summary: 'Standard GA4 is free with no web event cap. Analytics 360 is quote-only; reported entry is near ₹45L/yr for the first 25M events/mo.',
       calc: () => ({
         amount: 0,
         basis: 'GA4 standard — free at any volume',
         confidence: 'high',
-        note: 'Uses standard GA4. Analytics 360 is quote-only (reported entry near $50K/yr for 25M events/mo; high-volume contracts higher) and is not included.',
+        note: 'Uses standard GA4. Analytics 360 is quote-only (reported entry near ₹45L/yr for 25M events/mo; high-volume contracts higher) and is not included.',
       }),
     },
     plan: {
@@ -456,9 +461,9 @@ export const TOOLS = [
       summary: 'Quote-only. Packages Select, Prime, and Ultimate are metered by primary and secondary server calls. No free tier.',
       calc: () => ({
         amount: 24_000,
-        basis: 'Quote-only — $24K/yr entry placeholder',
+        basis: 'Quote-only — ₹21.6L/yr entry placeholder',
         confidence: 'low',
-        note: 'Adobe publishes no price. This uses the supplied brief’s ≈$2K/mo entry marker as a placeholder; public buyer data suggests contracts can be materially higher. Get a written quote.',
+        note: 'Adobe publishes no price. This uses the supplied brief’s ≈₹1.8L/mo entry marker as a placeholder; public buyer data suggests contracts can be materially higher. Get a written quote.',
       }),
     },
     plan: {
@@ -518,7 +523,7 @@ export const TOOLS = [
       'Matomo Cloud and on-prem teams need different cost cases; the estimator uses self-hosted Community unless “Cloud only” is selected.',
     ],
     pricing: {
-      summary: 'Self-hosted Community: free software; premium bundles from €275/mo. Matomo Cloud: from $26/mo for 50K hits (annual billing saves two months).',
+      summary: 'Self-hosted Community: free software; premium bundles from €275/mo (about ₹29,000/mo). Matomo Cloud: from ₹2,340/mo for 50K hits (annual billing saves two months).',
       calc: matomoCalc,
     },
     plan: {
@@ -569,16 +574,16 @@ export const TOOLS = [
       summary: 'Built for GDPR, CCPA, and HIPAA workflows. EU/US hosting, consent logs, audit logs, and a single BAA covering Analytics, Tag Manager, and Data Activation on Healthcare Enterprise. Configuration and contract scope still matter.',
       badges: ['GDPR / CCPA', 'HIPAA BAA (Enterprise)', 'EU/US hosting', 'SOC 2 · ISO 27001'],
       baa: true,
-      baaNote: 'BAA available on Enterprise; Healthcare Enterprise includes one BAA covering all three modules (from $30K/yr).',
+      baaNote: 'BAA available on Enterprise; Healthcare Enterprise includes one BAA covering all three modules (from ₹27L/yr).',
     },
     strengths: ['Strong regulated-industry fit', 'Tag Manager, Consent Manager, and analytics bundled', 'Selectable EU/US hosting and no sampling'],
     caveats: [
-      'Enterprise pricing starts at $25K/yr, and HIPAA Healthcare Enterprise at $30K/yr.',
+      'Enterprise pricing starts at ₹22.5L/yr, and HIPAA Healthcare Enterprise at ₹27L/yr.',
       'Suite depth brings implementation scope: modules, workspaces, and user roles.',
       'Anomaly detection is less advanced than GA4 or Adobe.',
     ],
     pricing: {
-      summary: 'Enterprise from $25K/yr (BAA not included). Healthcare Enterprise from $30K/yr with a BAA. Enterprise scale starts at 1M actions/mo.',
+      summary: 'Enterprise from ₹22.5L/yr (BAA not included). Healthcare Enterprise from ₹27L/yr with a BAA. Enterprise scale starts at 1M actions/mo.',
       calc: (volume, profile) => {
         const hipaa = Boolean(profile.mustHaves?.hipaa);
         return {
@@ -646,7 +651,7 @@ export const TOOLS = [
       'Free plan stops at 1M events/mo; Growth’s free allowance is 2M events/mo with a card.',
     ],
     pricing: {
-      summary: 'Free: 1M events/mo. Growth: first 2M free, then published annual tiers to 70M (e.g., 10M at $576/mo equivalent). Enterprise: custom.',
+      summary: 'Free: 1M events/mo. Growth: first 2M free, then published annual tiers to 70M (e.g., 10M at ₹51,840/mo equivalent). Enterprise: custom.',
       calc: mixpanelCalc,
     },
     plan: {
@@ -706,7 +711,7 @@ export const TOOLS = [
       'Free/Plus lack a BAA and some governance features.',
     ],
     pricing: {
-      summary: 'Free / Plus: first 2M events/mo free. Plus publishes annual tiers to 70M (e.g., 10M at $576/mo equivalent). Growth and Enterprise: custom.',
+      summary: 'Free / Plus: first 2M events/mo free. Plus publishes annual tiers to 70M (e.g., 10M at ₹51,840/mo equivalent). Growth and Enterprise: custom.',
       calc: amplitudeCalc,
     },
     plan: {
@@ -766,19 +771,19 @@ export const TOOLS = [
       'Community Edition is non-production; Cloud/BYOC and production licences are quote-only.',
     ],
     pricing: {
-      summary: 'Cloud and BYOC: quote-only. Community Edition: free for non-production. Self-hosted infrastructure example: about $200/mo on AWS at ~100 events/sec.',
+      summary: 'Cloud and BYOC: quote-only. Community Edition: free for non-production. Self-hosted infrastructure example: about ₹18,000/mo on AWS at ~100 events/sec.',
       calc: (volume, profile) => {
         if (profile.deployment === 'cloud') {
           return {
             amount: 37_500,
             basis: 'Snowplow Cloud — quote placeholder',
             confidence: 'low',
-            note: 'No list price. $37.5K/yr uses a public AWS Marketplace guide price for a 12-month enterprise contract. Actual quote depends on events, hosting, and destinations.',
+            note: 'No list price. ₹33.75L/yr uses a public AWS Marketplace guide price for a 12-month enterprise contract. Actual quote depends on events, hosting, and destinations.',
           };
         }
         return {
           amount: 2400,
-          basis: 'Self-hosted infrastructure floor (≈$200/mo)',
+          basis: 'Self-hosted infrastructure floor (≈₹18,000/mo)',
           confidence: 'low',
           note: 'Infrastructure only. Excludes any production licence quote, warehouse cost, and data-engineering time. Community Edition is licensed for non-production use.',
         };
@@ -837,11 +842,11 @@ export const TOOLS = [
     strengths: ['Extremely fast setup and clean dashboard', 'No cookies by default', 'Lifetime data retention'],
     caveats: [
       'No funnels, cohorts, heatmaps, or session replays.',
-      'No free plan; only a 7-day trial. Entry price is now $15/mo for 100K pageviews.',
+      'No free plan; only a 7-day trial. Entry price is now ₹1,350/mo for 100K pageviews.',
       'No EU residency or BAA confirmed in the sources checked.',
     ],
     pricing: {
-      summary: 'No free plan. Tiers from $15/mo (100K pageviews) or $150/yr; $60/mo (1M); up to $470/mo (25M). Above 25M: custom.',
+      summary: 'No free plan. Tiers from ₹1,350/mo (100K pageviews) or ₹13,500/yr; ₹5,400/mo (1M); up to ₹42,300/mo (25M). Above 25M: custom.',
       calc: fathomCalc,
     },
     plan: {
@@ -901,7 +906,7 @@ export const TOOLS = [
       'Replay capture creates PII risk; masking must be tested before launch.',
     ],
     pricing: {
-      summary: 'Free: up to 200K sessions/mo (sampled replays, 1-month data). Growth from $39/mo annual ($49 monthly) for 7K sessions, reaching $739/mo at 200K. Pro/Enterprise: quote-only.',
+      summary: 'Free: up to 200K sessions/mo (sampled replays, 1-month data). Growth from ₹3,510/mo annual (₹4,410 monthly) for 7K sessions, reaching ₹66,510/mo at 200K. Pro/Enterprise: quote-only.',
       calc: hotjarCalc,
     },
     plan: {
@@ -961,7 +966,7 @@ export const TOOLS = [
       'Cookie-based tracking with manual consent setup.',
     ],
     pricing: {
-      summary: 'Basic free (5K sessions/mo, 14-day history). Premium from $9/mo or $89/yr for 100K; $189/yr for 250K; up to $2,679/yr for 50M.',
+      summary: 'Basic free (5K sessions/mo, 14-day history). Premium from ₹810/mo or ₹8,010/yr for 100K; ₹17,010/yr for 250K; up to ₹2,41,110/yr for 50M.',
       calc: statcounterCalc,
     },
     plan: {
@@ -1011,8 +1016,8 @@ export const FACT_CHECKS = [
     id: 'ga4-360',
     topic: 'GA4 360 pricing',
     brief: '“360 Enterprise ~$150K+/yr.”',
-    finding: 'Google publishes no GA4 360 list price. Current public buyer and reseller accounts put entry near $50K/yr for the first 25M events/mo. The $150K figure is associated with Universal Analytics-era pricing; high-volume GA4 contracts can still reach six figures.',
-    action: 'Changed to quote-only with a reported entry near $50K/yr. Standard GA4 remains $0 in the estimator.',
+    finding: 'Google publishes no GA4 360 list price. Current public buyer and reseller accounts put entry near ₹45L/yr for the first 25M events/mo. The brief’s $150K (~₹1.35Cr) figure is associated with Universal Analytics-era pricing; high-volume GA4 contracts can still reach six figures.',
+    action: 'Changed to quote-only with a reported entry near ₹45L/yr. Standard GA4 remains ₹0 in the estimator.',
     source: { label: 'Google Marketing Platform billing structure (reported pricing summary)', url: 'https://support.google.com/marketingplatform/answer/9013858' },
   },
   {
@@ -1043,7 +1048,7 @@ export const FACT_CHECKS = [
     id: 'mixpanel-pricing',
     topic: 'Mixpanel free tier and pricing',
     brief: '“Free up to ~20M events/mo; Growth ~$25K+/yr.”',
-    finding: 'December 2026 list prices: Free covers 1M events/mo. Growth starts at $0 with the first 2M events free, then published tiers run to 70M (3M at $75/mo annual-equivalent; 10M at $576/mo equivalent). Enterprise is custom.',
+    finding: 'December 2026 list prices: Free covers 1M events/mo. Growth starts at ₹0 with the first 2M events free, then published tiers run to 70M (3M at ₹6,750/mo annual-equivalent; 10M at ₹51,840/mo equivalent). Enterprise is custom.',
     action: 'Replaced the free allowance and paid estimates with the current public ladder; values include annual billing.',
     source: { label: 'Mixpanel — Pricing', url: 'https://mixpanel.com/pricing' },
   },
@@ -1051,7 +1056,7 @@ export const FACT_CHECKS = [
     id: 'amplitude-pricing',
     topic: 'Amplitude free tier and pricing',
     brief: '“Free tier ~10M events; Growth from $49+/mo.”',
-    finding: 'December 2026 list prices: Free and Plus both include the first 2M events/mo. Plus is self-serve to 70M with published tiers (3M at $75/mo annual-equivalent; 10M at $576/mo equivalent). Growth and Enterprise are custom.',
+    finding: 'December 2026 list prices: Free and Plus both include the first 2M events/mo. Plus is self-serve to 70M with published tiers (3M at ₹6,750/mo annual-equivalent; 10M at ₹51,840/mo equivalent). Growth and Enterprise are custom.',
     action: 'Updated the free allowance and price ladder. HIPAA BAA is now shown as Growth/Enterprise only.',
     source: { label: 'Amplitude — Pricing', url: 'https://amplitude.com/pricing' },
   },
@@ -1059,7 +1064,7 @@ export const FACT_CHECKS = [
     id: 'fathom-pricing',
     topic: 'Fathom entry pricing',
     brief: '“$14/mo for 100K pageviews; $69/mo up to 1M.”',
-    finding: 'December 2026 list prices: $15/mo or $150/yr for 100K pageviews; $25 for 200K; $45 for 500K; $60 for 1M. Tiers continue to 25M pageviews.',
+    finding: 'December 2026 list prices: ₹1,350/mo or ₹13,500/yr for 100K pageviews; ₹2,250 for 200K; ₹4,050 for 500K; ₹5,400 for 1M. Tiers continue to 25M pageviews.',
     action: 'Replaced with the current tier table and annual list prices.',
     source: { label: 'Fathom — Pricing', url: 'https://usefathom.com/pricing' },
   },
@@ -1067,7 +1072,7 @@ export const FACT_CHECKS = [
     id: 'snowplow-license',
     topic: 'Snowplow licensing',
     brief: '“Open-source core is free; managed Insights subscription.”',
-    finding: 'Snowplow Community Edition is licensed for non-production use. Snowplow Cloud and BYOC are quote-only; a self-hosted production licence is quoted for existing open-source users. Snowplow’s docs give about $200/mo AWS cost at ~100 events/sec for infrastructure alone.',
+    finding: 'Snowplow Community Edition is licensed for non-production use. Snowplow Cloud and BYOC are quote-only; a self-hosted production licence is quoted for existing open-source users. Snowplow’s docs give about ₹18,000/mo AWS cost at ~100 events/sec for infrastructure alone.',
     action: 'Estimator separates the self-host infrastructure floor from the managed quote and no longer calls production free.',
     source: { label: 'Snowplow — Pricing and self-hosted setup', url: 'https://docs.snowplow.io/docs/get-started/self-hosted' },
   },
@@ -1075,7 +1080,7 @@ export const FACT_CHECKS = [
     id: 'hotjar-pricing',
     topic: 'Hotjar free plan and entry price',
     brief: '“Free basic; paid Business starts ~$80/mo.”',
-    finding: 'Hotjar now sits under Contentsquare. Free covers up to 200K sessions/mo with sampled replays (5%, max 10K) and 1 month of data. Growth starts at $39/mo billed yearly ($49 monthly) for 7K sessions. Pro and Enterprise are quote-only.',
+    finding: 'Hotjar now sits under Contentsquare. Free covers up to 200K sessions/mo with sampled replays (5%, max 10K) and 1 month of data. Growth starts at ₹3,510/mo billed yearly (₹4,410 monthly) for 7K sessions. Pro and Enterprise are quote-only.',
     action: 'Updated brand, free-tier limits, entry price, and retention.',
     source: { label: 'Contentsquare — Pricing', url: 'https://contentsquare.com/pricing/' },
   },

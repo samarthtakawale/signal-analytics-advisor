@@ -8,6 +8,7 @@ import {
   FAMILIES,
   DATA_SNAPSHOT,
   FACT_CHECKS,
+  USD_TO_INR,
 } from './data.js';
 import {
   MAX_SCENARIOS,
@@ -119,7 +120,7 @@ export function renderFooter() {
       </div>
       <div class="footer-col footer-col-wide">
         <span class="footer-title">Data snapshot</span>
-        <p><strong>Reviewed ${esc(DATA_SNAPSHOT)}</strong> · Next review ${esc(freshness.nextReviewLabel)}. USD list estimates and compliance notes, not quotes. ${FACT_CHECKS.length} corrections to the source brief. Scores are a decision aid, not legal or procurement advice.</p>
+        <p><strong>Reviewed ${esc(DATA_SNAPSHOT)}</strong> · Next review ${esc(freshness.nextReviewLabel)}. INR estimates converted from USD list prices at ₹${USD_TO_INR} = $1, not quotes. ${FACT_CHECKS.length} corrections to the source brief. Scores are a decision aid, not legal or procurement advice.</p>
         ${freshness.stale ? `<p class="footer-stale">Review overdue: prices and compliance were checked ${freshness.ageDays} days ago. Check vendor pages before you rely on them.</p>` : ''}
       </div>
     </div>
@@ -397,7 +398,7 @@ export function renderOverview() {
       <div class="hero-panel">
         <div class="panel-head">
           <span class="panel-kicker">Sample shortlist</span>
-          <span class="panel-profile">Mid-market · Traffic · $5K budget</span>
+          <span class="panel-profile">Mid-market · Traffic · ${formatCurrency(createDefaultProfile().budget)} budget</span>
         </div>
         <div class="hero-picks">${previewRows}</div>
         <div class="panel-foot">
@@ -435,7 +436,7 @@ export function renderOverview() {
         <article class="insight-card card">
           <span class="eyebrow">03 / The cost trap</span>
           <h3>Retention and volume decide the bill.</h3>
-          <p>GA4 keeps event data for 2 or 14 months. Mixpanel Free stops at 1M events per month. Fathom prices by pageviews from $15/mo. Cheap entry plans often become expensive archives.</p>
+          <p>GA4 keeps event data for 2 or 14 months. Mixpanel Free stops at 1M events per month. Fathom prices by pageviews from ₹1,350/mo. Cheap entry plans often become expensive archives.</p>
           <p class="insight-tail">If history matters, put raw events in a warehouse you control before you pay for a bigger vendor tier.</p>
         </article>
       </div>
@@ -537,10 +538,10 @@ export function renderAdvisorPage(evaluation, state) {
 
         <div class="form-row">
           <div class="field">
-            <label for="budget">Annual budget (USD)</label>
-            <div class="number-wrap"><span class="number-prefix">$</span><input id="budget" name="budget" type="number" min="0" step="500" inputmode="numeric" value="${profile.budget}" aria-describedby="budget-help"/><span>/ year</span></div>
-            ${quickChips('budget', [0, 1000, 5000, 25_000, 100_000], profile.budget)}
-            <p class="field-hint" id="budget-help">Licence and platform run-rate only. Staff, implementation partners, and warehouses are not in this number.</p>
+            <label for="budget">Annual budget (INR)</label>
+            <div class="number-wrap"><span class="number-prefix">₹</span><input id="budget" name="budget" type="number" min="0" step="5000" inputmode="numeric" value="${profile.budget}" aria-describedby="budget-help"/><span>/ year</span></div>
+            ${quickChips('budget', [0, 90_000, 4_50_000, 22_50_000, 90_00_000], profile.budget)}
+            <p class="field-hint" id="budget-help">Licence and platform run-rate only. Vendor USD list prices are converted at ₹${USD_TO_INR} = $1. Staff, implementation partners, and warehouses are not in this number.</p>
           </div>
         </div>
 

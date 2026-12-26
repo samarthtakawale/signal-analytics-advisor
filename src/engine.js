@@ -8,12 +8,13 @@ import {
   DATA_SNAPSHOT,
   DATA_REVIEWED,
   DATA_REVIEW_MAX_AGE_DAYS,
+  USD_TO_INR,
 } from './data.js';
 
 const DEFAULT_PROFILE = Object.freeze({
   goal: 'traffic',
   volume: 250_000,
-  budget: 5000,
+  budget: 450_000, // ₹4.5L ≈ $5,000 at the fixed planning rate
   org: 'mid',
   deployment: 'any',
   mustHaves: Object.freeze({ hipaa: false, euResidency: false, cookieless: false }),
@@ -232,20 +233,21 @@ export function decodeShareState(query) {
   return { profile, weights, compare, planTool };
 }
 
+function formatIndianUnit(value) {
+  return value.toFixed(2).replace(/\.?0+$/, '');
+}
+
+/** Format an INR amount in a compact Indian style: ₹, thousands, lakh (L), crore (Cr). */
 export function formatCurrency(amount) {
-  const value = Math.max(0, Number(amount) || 0);
-  if (value === 0) return '$0';
-  if (value >= 10_000) {
-    const thousands = value / 1000;
-    const rounded = Math.round(thousands);
-    const text = Math.abs(thousands - rounded) < 0.05 ? String(rounded) : thousands.toFixed(1).replace(/\.0$/, '');
-    return `$${text}K`;
-  }
-  return `$${Math.round(value).toLocaleString('en-US')}`;
+  const value = Math.max(0, Math.round(Number(amount) || 0));
+  if (value === 0) return '₹0';
+  if (value >= 1_00_00_000) return `₹${formatIndianUnit(value / 1_00_00_000)}Cr`;
+  if (value >= 1_00_000) return `₹${formatIndianUnit(value / 1_00_000)}L`;
+  return `₹${value.toLocaleString('en-IN')}`;
 }
 
 export function formatMoneyFull(amount) {
-  return `$${Math.round(Math.max(0, Number(amount) || 0)).toLocaleString('en-US')}`;
+  return `₹${Math.round(Math.max(0, Number(amount) || 0)).toLocaleString('en-IN')}`;
 }
 
 export function formatCount(value) {
@@ -323,7 +325,8 @@ export function costFit(amount, budget) {
 export function estimateCost(tool, profileInput) {
   const profile = sanitiseProfile(profileInput);
   const raw = tool.pricing.calc(profile.volume, profile) || {};
-  const amount = Math.max(0, Math.round(Number(raw.amount) || 0));
+  // Vendor prices are stored in USD; convert to INR before scoring and display.
+  const amount = Math.round(Math.max(0, Number(raw.amount) || 0) * USD_TO_INR);
   const confidence = raw.confidence || 'low';
   return {
     amount,

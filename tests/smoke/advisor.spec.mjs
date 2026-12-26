@@ -51,5 +51,5 @@ test('goal and volume changes re-rank the shortlist and typed input is clamped',
 
   await page.locator('[data-action="reset-profile"]').first().click();
   await expect(page.locator('.pick-card h2')).toHaveText('Matomo');
-  await expect(page.locator('#budget')).toHaveValue('5000');
+  await expect(page.locator('#budget')).toHaveValue('450000');
 });

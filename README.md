@@ -85,10 +85,16 @@ Tune the feel in `POUR_SETTINGS`: `duration` (ms), `easing`, `rise` (px),
    by zero.
 4. **Score.** `Σ (criterion × normalised weight) ÷ 100`, rounded to a whole
    number. Ties break on goal fit, then privacy, then name.
-5. **Cost fit.** The estimator compares an annual USD planning estimate with the
-   stated budget. At or below budget scores 100; above budget falls smoothly to 0
-   at 2× budget plus $15,000. Quote-only placeholders are capped at 70 so they
-   cannot outrank confirmed list prices on cost confidence alone.
+5. **Cost fit.** The estimator compares an annual planning estimate with the
+   stated budget. At or below budget scores 100; above budget the score falls
+   smoothly toward 0 as cost rises above the budget. Quote-only placeholders are
+   capped at 70 so they cannot outrank confirmed list prices on cost confidence
+   alone.
+
+Vendor list prices are stored in USD and converted to INR at a fixed planning
+rate for all budgets, estimates, and exports. The rate is `USD_TO_INR` in
+`src/data.js` (90 by default: ₹90 = $1). Change that one value to use another
+rate.
 
 Cost estimates are planning aids, not quotes. They exclude staffing, taxes,
 implementation partners, add-ons, and most hosting unless stated. Each tool
@@ -108,7 +114,8 @@ needed correction or added detail before they could drive a decision. Examples:
 - GA4 Standard has no web event cap; its real limits are 2/14-month retention,
   Exploration sampling above 10M events per query, and the 1M events/day standard
   BigQuery export.
-- GA4 360 has no public list price; ~$150K/yr is Universal Analytics-era pricing.
+- GA4 360 has no public list price; the brief's ~$150K/yr (~₹1.35Cr/yr) figure is
+  Universal Analytics-era pricing.
 - Adobe Analytics is not HIPAA-ready and does not offer a BAA for it; Customer
   Journey Analytics with Healthcare Shield is a separate service.
 - Adobe Analytics lists US, UK, and Singapore processing locations, not an EU one.

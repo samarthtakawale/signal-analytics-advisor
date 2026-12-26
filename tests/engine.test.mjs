@@ -70,7 +70,7 @@ test('profile sanitisation rejects invalid input and preserves valid values', ()
   assert.equal(fallback.goal, 'traffic');
   assert.equal(fallback.org, 'mid');
   assert.equal(fallback.volume, 1000);
-  assert.equal(fallback.budget, 5000);
+  assert.equal(fallback.budget, 450_000);
   assert.equal(fallback.deployment, 'any');
   const valid = sanitiseProfile({ ...createDefaultProfile(), volume: 2_000_000, budget: 0, mustHaves: { hipaa: true } });
   assert.equal(valid.volume, 2_000_000);
@@ -94,42 +94,42 @@ test('price calculators match the checked December 2026 anchors', () => {
   const at = (id, volume, overrides = {}) => estimateCost(getTool(id), profile({ volume, ...overrides })).amount;
 
   assert.equal(at('ga4', 50_000_000), 0);
-  assert.equal(at('adobe', 250_000), 24_000);
+  assert.equal(at('adobe', 250_000), 21_60_000);
 
   assert.equal(at('matomo', 250_000), 0);
-  assert.equal(at('matomo', 250_000, { deployment: 'cloud' }), 850);
-  assert.equal(at('matomo', 50_000, { deployment: 'cloud' }), 260);
+  assert.equal(at('matomo', 250_000, { deployment: 'cloud' }), 76_500);
+  assert.equal(at('matomo', 50_000, { deployment: 'cloud' }), 23_400);
 
-  assert.equal(at('piwikpro', 250_000), 25_000);
-  assert.equal(at('piwikpro', 250_000, { mustHaves: { hipaa: true } }), 30_000);
+  assert.equal(at('piwikpro', 250_000), 22_50_000);
+  assert.equal(at('piwikpro', 250_000, { mustHaves: { hipaa: true } }), 27_00_000);
 
   assert.equal(at('mixpanel', 1_000_000), 0);
   assert.equal(at('mixpanel', 2_000_000), 0);
-  assert.equal(at('mixpanel', 3_000_000), 900);
-  assert.equal(at('mixpanel', 10_000_000), 6912);
-  assert.equal(at('mixpanel', 20_000_000, { mustHaves: { hipaa: true } }), 25_000);
+  assert.equal(at('mixpanel', 3_000_000), 81_000);
+  assert.equal(at('mixpanel', 10_000_000), 6_22_080);
+  assert.equal(at('mixpanel', 20_000_000, { mustHaves: { hipaa: true } }), 22_50_000);
 
   assert.equal(at('amplitude', 2_000_000), 0);
-  assert.equal(at('amplitude', 3_000_000), 900);
-  assert.equal(at('amplitude', 10_000_000), 6912);
-  assert.equal(at('amplitude', 20_000_000, { mustHaves: { hipaa: true } }), 25_000);
+  assert.equal(at('amplitude', 3_000_000), 81_000);
+  assert.equal(at('amplitude', 10_000_000), 6_22_080);
+  assert.equal(at('amplitude', 20_000_000, { mustHaves: { hipaa: true } }), 22_50_000);
 
-  assert.equal(at('snowplow', 250_000), 2400);
-  assert.equal(at('snowplow', 250_000, { deployment: 'cloud' }), 37_500);
+  assert.equal(at('snowplow', 250_000), 2_16_000);
+  assert.equal(at('snowplow', 250_000, { deployment: 'cloud' }), 33_75_000);
 
-  assert.equal(at('fathom', 100_000), 150);
-  assert.equal(at('fathom', 250_000), 450);
-  assert.equal(at('fathom', 1_000_000), 600);
-  assert.equal(at('fathom', 25_000_000), 4700);
+  assert.equal(at('fathom', 100_000), 13_500);
+  assert.equal(at('fathom', 250_000), 40_500);
+  assert.equal(at('fathom', 1_000_000), 54_000);
+  assert.equal(at('fathom', 25_000_000), 4_23_000);
 
   assert.equal(at('hotjar', 100_000), 0);
   assert.equal(at('hotjar', 200_000), 0);
   assert.ok(at('hotjar', 250_000) > 0);
 
   assert.equal(at('statcounter', 5_000), 0);
-  assert.equal(at('statcounter', 5_001), 89);
-  assert.equal(at('statcounter', 250_000), 189);
-  assert.equal(at('statcounter', 50_000_000), 2679);
+  assert.equal(at('statcounter', 5_001), 8_010);
+  assert.equal(at('statcounter', 250_000), 17_010);
+  assert.equal(at('statcounter', 50_000_000), 2_41_110);
 
   // Low-confidence quote placeholders cannot score better than 70 on cost.
   const snowplow = getTool('snowplow');
@@ -216,7 +216,7 @@ test('explanations reference real criteria, budget, and caveats', () => {
   const explanation = explainPick(result.top, result.alternates[0], createDefaultProfile(), result.weights);
   assert.ok(explanation.reasons.length >= 3);
   assert.ok(explanation.reasons[0].includes('Matomo'));
-  assert.ok(explanation.reasons.some((line) => line.includes('$5,000 annual budget')));
+  assert.ok(explanation.reasons.some((line) => line.includes('₹4,50,000 annual budget')));
   assert.ok(explanation.caveats.length >= 1);
   assert.ok(explanation.caveats.every((line) => typeof line === 'string' && line.length > 10));
   const driver = topDriver(result.top, result.weights);
@@ -233,10 +233,10 @@ test('rollout plan has five phases, tool-specific steps, owners, and risks', () 
   assert.equal(ga4.risks.length, 3);
   assert.equal(ga4.budgetOver, false);
 
-  const piwik = buildRolloutPlan(getTool('piwikpro'), profile({ volume: 250_000, budget: 5000 }));
+  const piwik = buildRolloutPlan(getTool('piwikpro'), profile({ volume: 250_000, budget: 450_000 }));
   assert.equal(piwik.budgetOver, true);
   assert.ok(piwik.risks[0].title.includes('budget'));
-  assert.ok(piwik.cost.amount === 25_000);
+  assert.ok(piwik.cost.amount === 22_50_000);
 
   const blocked = buildRolloutPlan(getTool('ga4'), profile({ deployment: 'selfHosted' }));
   assert.equal(blocked.excluded, true);
@@ -245,11 +245,13 @@ test('rollout plan has five phases, tool-specific steps, owners, and risks', () 
 });
 
 test('formatting helpers handle zero, thresholds, and large numbers', () => {
-  assert.equal(formatCurrency(0), '$0');
-  assert.equal(formatCurrency(450), '$450');
-  assert.equal(formatCurrency(2400), '$2,400');
-  assert.equal(formatCurrency(24_000), '$24K');
-  assert.equal(formatCurrency(37_500), '$37.5K');
+  assert.equal(formatCurrency(0), '₹0');
+  assert.equal(formatCurrency(450), '₹450');
+  assert.equal(formatCurrency(2400), '₹2,400');
+  assert.equal(formatCurrency(24_000), '₹24,000');
+  assert.equal(formatCurrency(4_50_000), '₹4.5L');
+  assert.equal(formatCurrency(22_50_000), '₹22.5L');
+  assert.equal(formatCurrency(1_00_00_000), '₹1Cr');
   assert.equal(formatCount(250_000), '250K');
   assert.equal(formatCount(1_000_000), '1M');
   assert.equal(formatCount(2_500_000), '2.5M');

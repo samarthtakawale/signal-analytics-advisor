@@ -1,4 +1,4 @@
-import { TOOLS, CRITERIA, MUST_HAVES, FACT_CHECKS, DATA_SNAPSHOT } from './data.js';
+import { TOOLS, CRITERIA, MUST_HAVES, FACT_CHECKS, DATA_SNAPSHOT, USD_TO_INR } from './data.js';
 import {
   getNeed,
   getOrg,
@@ -46,7 +46,7 @@ export function buildMarkdownBrief(profileInput, weightsInput, planToolId, optio
   lines.push('# Analytics Stack Decision Brief', '');
   lines.push(`**Generated:** ${date}  `);
   lines.push('**Tool:** Signal — Analytics Stack Advisor  ');
-  lines.push(`**Pricing snapshot:** ${DATA_SNAPSHOT} (USD list estimates; not a quote)  `);
+  lines.push(`**Pricing snapshot:** ${DATA_SNAPSHOT} (INR estimates converted from USD list prices at ₹${USD_TO_INR} = $1; not a quote)  `);
   lines.push(`**Data reviewed:** ${DATA_SNAPSHOT} · next review ${freshness.nextReviewLabel} (every ${freshness.maxAgeDays} days)`, '');
   if (freshness.stale) {
     lines.push(`> **Freshness warning:** price and compliance data were reviewed ${freshness.ageDays} days ago. Check vendor pages before you use this brief.`, '');
@@ -160,7 +160,7 @@ export function buildMarkdownBrief(profileInput, weightsInput, planToolId, optio
   );
 
   lines.push('## 5. Assumptions and data quality', '');
-  lines.push('- Costs are indicative annual USD planning estimates based on public list prices and stated scenarios. Taxes, implementation partners, staffing, hosting, and add-ons are excluded. Quote-based vendors require a written quote.');
+  lines.push(`- Costs are indicative annual INR planning estimates, converted from USD list prices at ₹${USD_TO_INR} = $1 and based on public list prices and stated scenarios. Taxes, implementation partners, staffing, hosting, and add-ons are excluded. Quote-based vendors require a written quote.`);
   lines.push(`- Pricing and packaging change frequently. Prices and compliance notes were reviewed on ${DATA_SNAPSHOT}; the next review is due ${freshness.nextReviewLabel}.`);
   lines.push('- Scores are an opinionated decision aid based on the supplied research brief and published vendor documentation. They are not a benchmark or a vendor rating.');
   lines.push('- Compliance statements summarise vendor documentation and are not legal advice. Validate DPA, BAA, residency, and consent duties with counsel.');
