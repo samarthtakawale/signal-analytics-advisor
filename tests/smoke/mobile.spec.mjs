@@ -53,8 +53,8 @@ test('compare table scrolls inside its card on mobile', async ({ page }) => {
   await expectNoPageOverflow(page);
 });
 
-test('the active nav tab is fully visible for every route on mobile', async ({ page }) => {
-  for (const route of ROUTES) {
+test('the active nav tab is fully visible for every menu route on mobile', async ({ page }) => {
+  for (const route of ROUTES.filter((item) => item.nav !== false)) {
     await page.goto(`/#/${route.id}`);
     await expect(page.locator(route.page)).toBeVisible();
     const visible = await page.evaluate(() => {

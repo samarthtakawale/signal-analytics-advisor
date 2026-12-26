@@ -105,6 +105,7 @@ export function renderFooter() {
       </div>
       <div class="footer-col">
         <span class="footer-title">Workflow</span>
+        <a href="#/how-to">How to use</a>
         <a href="#/advisor">Build a shortlist</a>
         <a href="#/lab">Tune the model</a>
         <a href="#/rollout">Plan the rollout</a>
@@ -131,6 +132,63 @@ export function pageHead(kicker, title, lead, extra = '') {
     <div class="page-head-copy"><span class="eyebrow">${kicker}</span><h1>${title}</h1><p class="page-lead">${lead}</p></div>
     ${extra}
   </header>`;
+}
+
+export function renderHowToPage() {
+  const steps = [
+    {
+      kicker: 'Step 01',
+      title: 'Set your profile',
+      body: 'Open Advisor. Choose your primary job, monthly interactions, annual budget, organization, deployment preference, and must-haves. The shortlist updates as you change each input.',
+      actions: [['#/advisor', 'Open Advisor', 'btn-primary']],
+    },
+    {
+      kicker: 'Step 02',
+      title: 'Read the shortlist',
+      body: 'Start with the best fit card. Check the score, cost estimate, budget verdict, reasons, and warnings. Then compare it with the runner-up cards.',
+      actions: [],
+    },
+    {
+      kicker: 'Step 03',
+      title: 'Save and compare options',
+      body: 'Save the current profile as a scenario. Change one requirement and save again. Compare up to six shortlists side by side, or place up to three tools side by side in Compare.',
+      actions: [['#/advisor', 'Save a scenario', 'btn-outline'], ['#/compare', 'Open Compare', 'btn-outline']],
+    },
+    {
+      kicker: 'Step 04',
+      title: 'Tune the weights',
+      body: 'Open Decision lab. Move the six weight sliders and watch scores and ranking update. Use Reset to profile defaults if you want to start again.',
+      actions: [['#/lab', 'Open Decision lab', 'btn-outline']],
+    },
+    {
+      kicker: 'Step 05',
+      title: 'Plan, export, and share',
+      body: 'Open Rollout plan to pick a tool and download the eight-week plan. Use Research brief for sources. Export brief downloads a summary. Copy the address bar link to share your inputs.',
+      actions: [['#/rollout', 'Open Rollout plan', 'btn-outline'], ['#/brief', 'Open Research brief', 'btn-outline']],
+    },
+  ];
+
+  const cards = steps
+    .map(
+      (step) => `<article class="howto-step card">
+        <span class="howto-kicker">${step.kicker}</span>
+        <h2>${step.title}</h2>
+        <p>${step.body}</p>
+        ${step.actions.length ? `<div class="howto-actions">${step.actions
+          .map(([href, label, tone]) => `<a class="btn ${tone} btn-sm" href="${href}">${label} ${icon('arrow')}</a>`)
+          .join('')}</div>` : ''}
+      </article>`,
+    )
+    .join('');
+
+  return `<div class="page page-howto">
+    ${pageHead('How to use', 'A short guide to <em>Signal.</em>', 'Five steps from your requirements to a shortlist, a rollout plan, and a brief you can share.')}
+    <div class="howto-grid">${cards}</div>
+    <div class="howto-note card">
+      <p><strong>Your data stays in this browser.</strong> No account is needed. To clear your profile, weights, compare set, saved scenarios, and plan target, use <em>Reset all saved data</em> in the footer.</p>
+      <a class="btn btn-primary btn-sm" href="#/advisor">Start with Advisor ${icon('arrow')}</a>
+    </div>
+  </div>`;
 }
 
 export function profilePills(profile) {

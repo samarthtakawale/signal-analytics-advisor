@@ -1,22 +1,26 @@
 import { test, expect } from '@playwright/test';
 import { ROUTES, trackErrors, openApp } from './helpers.mjs';
 
-test('every route renders its screen, title, and active nav link', async ({ page }) => {
+test('every route renders its screen and title, with the right navigation state', async ({ page }) => {
   const errors = trackErrors(page);
   for (const route of ROUTES) {
     await page.goto(`/#/${route.id}`);
     await expect(page.locator(route.page)).toBeVisible();
     await expect(page).toHaveTitle(route.title);
-    const navLink = page.locator(`.main-nav a[href="#/${route.id}"]`);
-    await expect(navLink).toHaveAttribute('aria-current', 'page');
-    await expect(navLink).toHaveClass(/is-active/);
+    if (route.nav === false) {
+      await expect(page.locator(`.site-footer a[href="#/${route.id}"]`)).toBeVisible();
+    } else {
+      const navLink = page.locator(`.main-nav a[href="#/${route.id}"]`);
+      await expect(navLink).toHaveAttribute('aria-current', 'page');
+      await expect(navLink).toHaveClass(/is-active/);
+    }
   }
   expect(errors).toEqual([]);
 });
 
 test('header nav reaches every route and the brand returns to the overview', async ({ page }) => {
   await openApp(page);
-  for (const route of ROUTES.slice(1)) {
+  for (const route of ROUTES.filter((item) => item.nav !== false).slice(1)) {
     await page.locator(`.main-nav a[href="#/${route.id}"]`).click();
     await expect(page.locator(route.page)).toBeVisible();
     await expect(page).toHaveTitle(route.title);

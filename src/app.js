@@ -16,6 +16,7 @@ import {
   renderHeader,
   renderFooter,
   renderOverview,
+  renderHowToPage,
   renderAdvisorPage,
   renderAdvisorResults,
   renderComparePage,
@@ -31,10 +32,11 @@ import {
 import { initLandingMotion } from './landing-motion.js';
 
 const STORAGE_KEY = 'signal-analytics-advisor-v1';
-const VALID_ROUTES = ['overview', 'advisor', 'compare', 'lab', 'rollout', 'brief'];
+const VALID_ROUTES = ['overview', 'how-to', 'advisor', 'compare', 'lab', 'rollout', 'brief'];
 const DEFAULT_COMPARE = ['ga4', 'matomo', 'piwikpro'];
 const ROUTE_TITLES = {
   overview: 'Analytics Stack Advisor',
+  'how-to': 'How to use',
   advisor: 'Advisor',
   compare: 'Compare tools',
   lab: 'Decision lab',
@@ -181,6 +183,9 @@ function renderApp({ scrollTop = false, focusMain = false } = {}) {
   const evaluation = currentEvaluation();
   let pageHtml = '';
   switch (route) {
+    case 'how-to':
+      pageHtml = renderHowToPage();
+      break;
     case 'advisor':
       pageHtml = renderAdvisorPage(evaluation, state);
       break;

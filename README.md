@@ -36,6 +36,7 @@ The smoke run starts its own server on port 4173 and does not touch port 3003.
 | Route | Screen | Main actions |
 | --- | --- | --- |
 | `#/overview` | Overview | Read the market findings, trade-off map, job-based leaderboard, and sample shortlist. |
+| `#/how-to` | How to use | Follow five short steps from profile setup to a shortlist, rollout plan, and shared brief. |
 | `#/advisor` | Advisor | Set the profile and must-haves; get an immediate ranked shortlist with reasons, caveats, and a cost verdict. Save named scenarios and compare their shortlists side by side. |
 | `#/compare` | Compare | Put up to three tools side by side on positioning, capability, cost, and risk. |
 | `#/lab` | Decision lab | Move six weight sliders and watch scores and ranking update live. |
@@ -190,10 +191,10 @@ Architecture in brief:
 
 `npm run smoke` is the browser gate. It runs 27 Playwright tests in Chromium:
 
-- **Routes:** all six screens render with the right title, active nav link, and
-  route marker; header navigation works; an unknown hash falls back to the
-  overview; the header export downloads a Markdown brief with the expected
-  content.
+  - **Routes:** all seven screens render with the right title, active nav link,
+    or footer link, and route marker; header navigation works; an unknown hash
+    falls back to the overview; the header export downloads a Markdown brief
+    with the expected content.
 - **Advisor:** the default profile shows Matomo at 90 with ten eligible tools,
   two alternates, and a clean console; HIPAA filters to three tools; an
   impossible stack shows the no-result state and a relax button restores a
@@ -224,7 +225,7 @@ Architecture in brief:
 - **Landing motion:** hero blocks animate in and the liquid scroll rail follows
   scrolling; with reduced motion, the content stays visible, the rail is hidden,
   and the landing page has no sideways overflow.
-- **Mobile (390 px):** all six routes have no sideways page scroll; the chart
+  - **Mobile (390 px):** all seven routes have no sideways page scroll; the chart
   swipe hint is visible; the nav reaches the research brief; the active nav tab
   is fully visible on every route; only the active goal tile shows a check; the
   compare table shows its sideways-scroll hint and scrolls inside its card, and
@@ -271,7 +272,7 @@ Defects found and fixed during that loop:
 
 Remaining limits: the smoke suite covers routes, main flows, print styles,
 keyboard chart access, reload persistence, and full-page image comparisons of
-all six screens at desktop and mobile widths. The saved images depend on the
+all screens at desktop and mobile widths. The saved images depend on the
 Chromium and font setup, so refresh them after an intended visual change.
 Interaction states (open dialogs, hover, focus) are not in the saved images.
 Scores are a decision aid, not a benchmark; vendor pricing and compliance terms

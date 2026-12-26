@@ -14,7 +14,7 @@ for (const size of SIZES) {
   test.describe(`${size.name} screens match their saved images`, () => {
     test.use({ viewport: { width: size.width, height: size.height } });
 
-    test('all six screens', async ({ page }) => {
+    test('all screens', async ({ page }) => {
       for (const route of ROUTES) {
         await openApp(page, route.id);
         await expect(page.locator(route.page)).toBeVisible();

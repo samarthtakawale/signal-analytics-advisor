@@ -7,6 +7,7 @@ export const ROUTES = [
   { id: 'lab', title: 'Decision lab · Signal', page: '.page-lab' },
   { id: 'rollout', title: 'Rollout plan · Signal', page: '.page-rollout' },
   { id: 'brief', title: 'Research brief · Signal', page: '.page-brief' },
+  { id: 'how-to', title: 'How to use · Signal', page: '.page-howto', nav: false },
 ];
 
 export function trackErrors(page) {
