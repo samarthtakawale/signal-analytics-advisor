@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#153d32" />
+    <meta
+      name="description"
+      content="Signal is an evidence-based analytics stack advisor. Compare ten web, product, UX and data-pipeline tools, get a ranked shortlist, and generate an eight-week rollout plan."
+    />
+    <title>Signal — Analytics Stack Advisor</title>
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="./assets/fonts/instrument-serif-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div id="app"></div>
+    <dialog id="tool-dialog" class="tool-dialog" aria-labelledby="tool-dialog-title"></dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <noscript>
+      <div class="noscript">Signal needs JavaScript to score the ten analytics tools. Enable JavaScript and reload.</div>
+    </noscript>
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
