@@ -58,7 +58,7 @@ test('state changes update the URL hash and a shared link restores them in a cle
 test('invalid share parameters are cleaned and fall back to safe values', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto(
-    '/#/advisor?goal=moon&volume=abc&budget=-500&org=nope&deployment=moon&must=hipaa,bogus&weights=garbage&compare=ga4,notatool,ga4,hotjar,matomo,piwikpro&plan=nope',
+    '/#/advisor?goal=moon&volume=abc&budget=-500&org=nope&deployment=moon&must=hipaa,bogus&weights=garbage&compare=ga4,notatool,ga4,hotjar,matomo,piwikpro&plan=nope&cur=inr',
   );
   await expect(page.locator('.page-advisor')).toBeVisible();
   await expect(page.locator('input[name="goal"]:checked')).toHaveValue('traffic');
@@ -74,6 +74,7 @@ test('invalid share parameters are cleaned and fall back to safe values', async 
   const hash = new URL(page.url()).hash;
   expect(hash).toContain('goal=traffic');
   expect(hash).toContain('budget=0');
+  expect(hash).toContain('cur=inr');
   expect(hash).toContain('must=hipaa');
   expect(hash).toContain('compare=ga4,hotjar,matomo');
   expect(hash).not.toContain('weights=');

@@ -1,7 +1,7 @@
 # Signal — Analysis and Project Plan
 
 Delivered: 24 December 2026 · Project: Signal, Analytics Stack Advisor
-Status: complete in the sandbox; no production deployment requested.
+Status: live on GitHub Pages at https://samarthtakawale.github.io/signal-analytics-advisor/.
 
 ## 1. Analysis of the research brief
 
@@ -29,15 +29,15 @@ pages and supporting sources checked on 24 December 2026.
 | Claim in brief | Finding used in Signal |
 | --- | --- |
 | GA4 free tier has a 50K-event cap | Standard GA4 has no web event cap. Real limits: 2 or 14 months retention, Exploration sampling above 10M events/query, 1M events/day standard BigQuery export. |
-| GA4 360 costs about $150K+/yr | Google publishes no list price. Reported entry is near $50K/yr for the first 25M events/mo; $150K was Universal Analytics-era pricing. |
+| GA4 360 costs about $150K+/yr | Google publishes no list price. Reported entry is near ₹45L/yr for the first 25M events/mo (about $50K); $150K (~₹1.35Cr) was Universal Analytics-era pricing. |
 | Adobe Analytics can sign HIPAA BAAs | Adobe says Adobe Analytics is not HIPAA-ready and offers no BAA. CJA with Healthcare Shield is the separate HIPAA-ready service. |
 | Adobe Analytics has US/EU hosting | Listed processing locations are US, UK, and Singapore; no EU location. |
 | Matomo 4 released around 2025 | Matomo 4.0 shipped November 2020; Matomo 6 shipped November 2026. |
 | Mixpanel free up to ~20M events | Free covers 1M events/mo; paid tiers run for 2M–70M events/mo. |
 | Amplitude free ~10M events | Free and Plus include 2M events/mo; Plus is self-serve to 70M. |
-| Fathom starts at $14/mo | Entry is $15/mo or $150/yr for 100K pageviews. |
+| Fathom starts at $14/mo | Entry is about ₹1,350/mo or ₹13,500/yr for 100K pageviews (USD list price $15/mo or $150/yr). |
 | Snowplow open-source is free for production | Community Edition is non-production only; Cloud, BYOC, and production self-host licences are quote-based. |
-| Hotjar paid plans start ~$80/mo | Hotjar (now Contentsquare) Growth starts at $39/mo billed yearly; Free covers up to 200K sessions with sampled replays. |
+| Hotjar paid plans start ~$80/mo | Hotjar (now Contentsquare) Growth starts at about ₹3,510/mo billed yearly (USD list price $39/mo); Free covers up to 200K sessions with sampled replays. |
 | BAA availability unclear | Piwik PRO: Enterprise BAA, included in Healthcare Enterprise. Mixpanel: qualifying Enterprise plans. Amplitude: Growth and Enterprise. Matomo Cloud: no BAA. |
 
 Anecdotal usage shares in the brief (for example GA4 ≈82.7%, Snowplow ≈2.2%)
@@ -62,8 +62,7 @@ a working decision tool. The product brief:
   restyle with reduced-motion-aware pour scroll motion; research brief with
   fact-check log; responsive layout; unit tests and browser QA.
 - **Out of scope:** accounts, backend database, live vendor quotes, real-time
-  pricing feeds, legal advice, deployment to production, and a general-purpose
-  BI dashboard.
+  vendor pricing feeds, legal advice, and a general-purpose BI dashboard.
 
 ## 3. Architecture
 
@@ -73,19 +72,21 @@ Browser
         │
         ▼
   src/app.js ── state (profile, weights, compare, planTool, scenarios)
-        │         ├─ localStorage: signal-analytics-advisor-v1
-        │         ├─ hash router: overview | advisor | compare | lab | rollout | brief
+        │         ├─ localStorage: signal-analytics-advisor-v1 (currency: INR marker)
+        │         ├─ hash router: overview | how-to | advisor | compare | lab | rollout | brief
         │         ├─ delegated actions, dialog, toast, Markdown download
         │         ▼
   views-core.js / views-tools.js  (HTML renderers)
         │
         ▼
-  engine.js + data.js + report.js  (pure functions, no DOM)
+  engine.js + data.js + report.js + currency.js  (pure functions, no DOM)
         ▲
         └─ tests/engine.test.mjs
 
 server.mjs: zero-dependency static server, MIME types, SPA fallback, path guard
-assets/: self-hosted fonts and favicon; no CDN or network dependency at runtime
+assets/: self-hosted fonts and favicon
+currency.js: public no-key USD→INR rate at runtime, 1-hour cache, fixed ₹90=$1 fallback
+Exchange-rate endpoints: open.er-api.com (primary), api.frankfurter.dev (fallback)
 ```
 
 Key architectural choices:
@@ -96,11 +97,12 @@ Key architectural choices:
 2. **Zero dependencies.** No framework, bundler, or package install is needed to
    run or test the app. Native ES modules and Node's built-in test runner cover
    the project.
-3. **Hash routing.** Six routes remain linkable, refresh-safe, and deployable on
+3. **Hash routing.** Seven routes remain linkable, refresh-safe, and deployable on
    any static host without rewrite rules. The hash also carries the decision
-   state (profile, weights, compare set, plan tool), so any screen is a shareable
-   link. Share parameters are validated on load. Rendering focuses `<main>` after
-   route changes for keyboard and screen-reader users.
+   state (profile, weights, compare set, plan tool) and a `cur=inr` marker, so
+   any screen is a shareable link. Unmarked legacy budgets are reset to the
+   default with a notice. Share parameters are validated on load. Rendering
+   focuses `<main>` after route changes for keyboard and screen-reader users.
 4. **Progressive detail.** Overview → Advisor → Compare → Lab → Rollout →
    Brief; any tool can be opened in a native `<dialog>` sheet from a chart,
    ranking row, or compare header. Escape and backdrop click close it.
@@ -143,16 +145,22 @@ budget, deployment, and (where relevant) organization type. Estimates carry one
 of three confidence labels:
 
 - **Public list price:** published self-serve tiers, with the basis and
-  exclusions stated (for example GA4 Standard $0, Fathom tiers, Mixpanel and
+  exclusions stated (for example GA4 Standard ₹0, Fathom tiers, Mixpanel and
   Amplitude self-serve tiers, Statcounter).
 - **Planning estimate:** a defensible scenario from public inputs, such as
-  Matomo self-hosted $0 licence cost, Matomo Cloud tiers, Piwik PRO entry,
+  Matomo self-hosted ₹0 licence cost, Matomo Cloud tiers, Piwik PRO entry,
   Hotjar Growth reference point, or Snowplow's self-hosted infrastructure floor.
+
+Vendor prices and budget anchors are stored in USD. `src/currency.js` converts
+them at the current USD→INR rate for every estimate, budget preset, prose
+figure, label, and export. The live rate comes from a public no-key endpoint,
+is cached for 1 hour, and falls back to the cached rate or fixed ₹90 = $1 when
+offline. A rate change needs no manual text edits.
 - **Quote required:** placeholder used only to keep a vendor comparable (Adobe
   Analytics, enterprise Piwik PRO, Snowplow Cloud/BYOC).
 
-Cost score is 100 at or below budget, then declines linearly to 0 at 2× budget
-plus $15,000. Low-confidence placeholders are capped at 70 so an unknown price
+Cost score is 100 at or below budget, then declines linearly to 0 at 4× budget.
+Low-confidence placeholders are capped at 70 so an unknown price
 cannot beat a known price on cost confidence. Snowplow's self-host infrastructure
 floor represents infrastructure only: it excludes a production licence quote,
 warehouse cost, and data-engineering time, and Community Edition is non-production.
@@ -172,10 +180,10 @@ over-budget tool, with a prominent warning rather than a silent pass.
 | Milestone | Output | Verification |
 | --- | --- | --- |
 | M0 Research analysis | Corrections list, source links, scope, decision model | Eleven fact-check entries rendered on the Research brief and included in reports |
-| M1 Dataset and model | `src/data.js`, `src/engine.js`, `src/report.js` | 19 passing unit/report tests |
-| M2 Experience design | `styles.css`, six route views, tool dialog, responsive and print rules | Desktop 1440 px and mobile 390 px browser captures |
+| M1 Dataset and model | `src/data.js`, `src/currency.js`, `src/engine.js`, `src/report.js` | 20 passing unit/report tests |
+| M2 Experience design | `styles.css`, seven route views, tool dialog, responsive and print rules | Desktop 1440 px and mobile 390 px browser captures |
 | M3 Interaction layer | State, localStorage, routing, filters, compare, lab, rollout, export | Browser acceptance flows, persistence reload, downloads |
-| M4 QA loop | First browser pass, defect fixes, re-run, cleanup review | See section 6; 19/19 engine tests and 27/27 smoke tests pass |
+| M4 QA loop | First browser pass, defect fixes, re-run, cleanup review | See section 6; 20/20 engine tests and 33/33 smoke tests pass |
 | M5 Handoff | `server.mjs`, `README.md`, `PLAN.md`, QA screenshots, Playwright smoke suite | `npm run check`; `npm run smoke`; local server smoke checks |
 
 ## 6. Test and QA loop
@@ -185,21 +193,24 @@ real surface in Chromium → fix the cause → re-run.
 
 ### Automated gates
 
-`npm run check` runs `node --check` over `server.mjs` and all eight modules in
-`src/`, then `node --test tests/*.test.mjs`. The 19 tests cover dataset
+`npm run check` runs `node --check` over `server.mjs` and all nine modules in
+`src/`, then `node --test tests/*.test.mjs`. The 20 tests cover dataset
 integrity, weight normalisation across every org/job combination, sanitation
 boundaries, cost-fit curve, placeholder cap, pricing anchors at multiple
 volumes/budgets/deployments, default ranking, hard constraints, impossible
 constraint combinations, cost and weight sensitivity, explanations, rollout
 plans for all tools, formatting, Markdown report validity, price and compliance
 freshness (a test fails when the 24 December 2026 snapshot is more than 90 days
-old), share-link encoding and validation, saved-scenario validation and
-shortlist differences, and input immutability.
+old), exchange-rate updates to costs, budgets, presets, and prose, share-link
+encoding and validation including the currency marker, saved-scenario validation
+and shortlist differences, and input immutability.
 
 `npm run smoke` runs `tests/smoke/*.spec.mjs` with Playwright in Chromium. The
 config starts `server.mjs` on port 4173, uses a 1440 × 1000 desktop viewport by
-default, and a 390 × 844 viewport for the mobile spec. Twenty-seven tests cover all
-six routes (title, active nav, fallback, export download), the advisor
+default, and a 390 × 844 viewport for the mobile spec. Thirty-three tests cover
+all seven routes (title, active nav, fallback, export download), currency
+migration, live-rate update, cache reuse, endpoint fallback, fixed-rate
+fallback, and invalid cache handling, the advisor
 (default, constraints, no-result relax, goal and volume changes, clamp, reset),
 the compare basket (clear, top three, full toast, swap, tool sheet),
 the decision lab (shares, zero-weight fallback, reset), the rollout plan
@@ -212,7 +223,7 @@ shortlists, reload persistence, load and delete), reset-all clearing saved state
 landing motion (entry pour, scroll rail, reduced-motion fallback), and mobile
 layout (no page overflow on every route, nav, goal check, internal table scroll,
 compare swipe hint, active nav tab fully visible, compare footer spacing). Two
-visual tests compare full-page images of all six screens at
+visual tests compare full-page images of all seven screens at
 1440 px and 390 px against `tests/smoke/visual.spec.mjs-snapshots/` (compared
 with Playwright's default color tolerance; refresh with `npx playwright test
 visual --update-snapshots`). Each screen test also asserts that no page or console
@@ -228,7 +239,7 @@ in by `npm run smoke`:
 | All routes | Header navigation, title updates, scroll reset, focus moves to `<main>` after route change, no page-level horizontal overflow at 390 px | Pass |
 | Overview | Hero, sample shortlist buttons, chart bubble click and keyboard Enter open tool sheet, Escape closes, legend, job lists | Pass after label fix |
 | Advisor default | Matomo 90 / Fathom 80 / GA4 76; 10 eligible; tags and cost verdict | Pass |
-| Advisor logic | Product 10M at $5K → Mixpanel top (after cap fix); $100K + HIPAA → 3 eligible, Mixpanel; self-host → Piwik PRO; EU + cookieless → 0 eligible and no false pick; relax constraint; reset profile | Pass |
+| Advisor logic | Product 10M at ₹4.5L → Mixpanel top (after cap fix); ₹90L + HIPAA → 3 eligible, Mixpanel; self-host → Piwik PRO; EU + cookieless → 0 eligible and no false pick; relax constraint; reset profile | Pass |
 | Advisor inputs | Quick chips, typed values, 0 → 1,000 clamp, empty keeps previous, negative budget → 0, all results refresh in place | Pass |
 | Compare | Three-tool table, full-basket toast, remove/add chips, "Use my top 3", clear, empty state, restore | Pass |
 | Decision lab | Raw slider change updates normalised shares and ranking; shares always sum to 100; zero weights fall back evenly; reset restores defaults | Pass |
@@ -296,8 +307,10 @@ in by `npm run smoke`:
   cost of ownership should be validated in procurement.
 - Scores encode the research brief's judgement and the engineering weighting
   choices; they are not a vendor benchmark.
-- The app is a static local server. A public deployment would need a host with
-  HTTPS and, optionally, restrictions on serving project docs/tests.
+- The app is deployed as a static site on GitHub Pages. The live rate needs
+  access to one public exchange-rate endpoint; offline use falls back to the
+  cached or fixed planning rate. Restrict project docs/tests on the host if
+  needed.
 
 ## 7. Risks and mitigations
 
@@ -318,10 +331,11 @@ in by `npm run smoke`:
 - [x] Hard-constraint-first scoring and honest no-result behavior.
 - [x] Deterministic pricing calculators with confidence labels.
 - [x] Markdown export and print support.
-- [x] 19 unit/report tests passing; syntax checks for every source module.
-- [x] 27 Playwright smoke tests passing across routes, advisor, compare, lab,
-      rollout, keyboard, persistence, share links, saved scenarios, reset-all,
-      landing motion, mobile, and saved full-page images for all six screens at
+- [x] 20 unit/report tests passing; syntax checks for every source module.
+- [x] 33 Playwright smoke tests passing across routes, currency migration and
+      live rate, cache and fallback paths, advisor, compare, lab, rollout,
+      keyboard, persistence, share links, saved scenarios, reset-all, landing
+      motion, mobile, and saved full-page images for all seven screens at
       desktop and mobile sizes; fixes re-verified; clean console.
 - [x] Server smoke checks: HTTP 200 for app assets, 404 for unknown assets, 400
       for traversal, SPA fallback serving the shell.

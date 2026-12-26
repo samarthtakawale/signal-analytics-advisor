@@ -8,17 +8,29 @@ import {
   DATA_SNAPSHOT,
   DATA_REVIEWED,
   DATA_REVIEW_MAX_AGE_DAYS,
-  USD_TO_INR,
 } from './data.js';
+import { formatInr, formatInrFull, usdToInrAmount } from './currency.js';
+
+const DEFAULT_BUDGET_USD = 5_000; // default budget anchor, converted at the live rate
+const BUDGET_PRESETS_USD = [0, 1_000, 5_000, 25_000, 100_000];
 
 const DEFAULT_PROFILE = Object.freeze({
   goal: 'traffic',
   volume: 250_000,
-  budget: 450_000, // ₹4.5L ≈ $5,000 at the fixed planning rate
   org: 'mid',
   deployment: 'any',
   mustHaves: Object.freeze({ hipaa: false, euResidency: false, cookieless: false }),
 });
+
+/** Default annual budget in rupees. It follows the current USD→INR rate. */
+export function getDefaultBudget() {
+  return usdToInrAmount(DEFAULT_BUDGET_USD);
+}
+
+/** Budget quick-choice values in rupees, converted from USD anchors. */
+export function getBudgetPresets() {
+  return BUDGET_PRESETS_USD.map((usd) => usdToInrAmount(usd));
+}
 
 const BASE_WEIGHTS = { goalFit: 30, privacy: 20, cost: 20, ease: 12, depth: 12, ownership: 6 };
 
@@ -72,23 +84,25 @@ export function getDataFreshness(now = new Date()) {
 export function createDefaultProfile() {
   return {
     ...DEFAULT_PROFILE,
+    budget: getDefaultBudget(),
     mustHaves: { ...DEFAULT_PROFILE.mustHaves },
   };
 }
 
-export function sanitiseProfile(input = {}) {
-  const goal = NEEDS.some((item) => item.id === input.goal) ? input.goal : DEFAULT_PROFILE.goal;
-  const org = ORG_TYPES.some((item) => item.id === input.org) ? input.org : DEFAULT_PROFILE.org;
-  const deployment = DEPLOYMENT_OPTIONS.some((item) => item.id === input.deployment)
-    ? input.deployment
+export function sanitiseProfile(input) {
+  const source = input && typeof input === 'object' ? input : {};
+  const goal = NEEDS.some((item) => item.id === source.goal) ? source.goal : DEFAULT_PROFILE.goal;
+  const org = ORG_TYPES.some((item) => item.id === source.org) ? source.org : DEFAULT_PROFILE.org;
+  const deployment = DEPLOYMENT_OPTIONS.some((item) => item.id === source.deployment)
+    ? source.deployment
     : DEFAULT_PROFILE.deployment;
-  const rawVolume = Number(input.volume);
-  const rawBudget = Number(input.budget);
+  const rawVolume = Number(source.volume);
+  const rawBudget = Number(source.budget);
   const volume = Number.isFinite(rawVolume) ? clamp(Math.round(rawVolume), 1000, 1_000_000_000) : DEFAULT_PROFILE.volume;
-  const budget = Number.isFinite(rawBudget) ? clamp(Math.round(rawBudget), 0, 1_000_000_000) : DEFAULT_PROFILE.budget;
+  const budget = Number.isFinite(rawBudget) ? clamp(Math.round(rawBudget), 0, 1_000_000_000) : getDefaultBudget();
   const mustHaves = {};
   for (const item of MUST_HAVES) {
-    mustHaves[item.id] = Boolean(input.mustHaves?.[item.id]);
+    mustHaves[item.id] = Boolean(source.mustHaves?.[item.id]);
   }
   return { goal, volume, budget, org, deployment, mustHaves };
 }
@@ -154,6 +168,7 @@ export function encodeShareState(state = {}) {
   params.set('deployment', profile.deployment);
   const must = MUST_HAVES.filter((item) => profile.mustHaves[item.id]).map((item) => item.id);
   params.set('must', must.join(','));
+  params.set('cur', 'inr');
   const weights = sanitiseWeights(state.weights);
   if (weights) {
     params.set('weights', CRITERIA.map((criterion) => `${criterion.id}:${weights[criterion.id]}`).join(','));
@@ -170,6 +185,12 @@ export function encodeShareState(state = {}) {
 export function hasShareParams(query) {
   const params = new URLSearchParams(query || '');
   return SHARE_KEYS.some((key) => params.has(key));
+}
+
+/** True when a link has a budget but no currency marker (made before INR labels). */
+export function hasLegacyShareBudget(query) {
+  const params = new URLSearchParams(query || '');
+  return params.has('budget') && (params.get('cur') || '').toLowerCase() !== 'inr';
 }
 
 function numericParam(params, key) {
@@ -217,7 +238,9 @@ export function decodeShareState(query) {
   const volume = numericParam(params, 'volume');
   const budget = numericParam(params, 'budget');
   if (volume !== undefined) profileInput.volume = volume;
-  if (budget !== undefined) profileInput.budget = budget;
+  // Budget is accepted only from links that declare INR. Older unmarked links
+  // could hold USD amounts, so the budget falls back to the current default.
+  if (budget !== undefined && (params.get('cur') || '').toLowerCase() === 'inr') profileInput.budget = budget;
   const profile = sanitiseProfile(profileInput);
   const weights = decodeWeightsParam(params.get('weights'));
   const compare = [
@@ -233,21 +256,13 @@ export function decodeShareState(query) {
   return { profile, weights, compare, planTool };
 }
 
-function formatIndianUnit(value) {
-  return value.toFixed(2).replace(/\.?0+$/, '');
-}
-
 /** Format an INR amount in a compact Indian style: ₹, thousands, lakh (L), crore (Cr). */
 export function formatCurrency(amount) {
-  const value = Math.max(0, Math.round(Number(amount) || 0));
-  if (value === 0) return '₹0';
-  if (value >= 1_00_00_000) return `₹${formatIndianUnit(value / 1_00_00_000)}Cr`;
-  if (value >= 1_00_000) return `₹${formatIndianUnit(value / 1_00_000)}L`;
-  return `₹${value.toLocaleString('en-IN')}`;
+  return formatInr(amount);
 }
 
 export function formatMoneyFull(amount) {
-  return `₹${Math.round(Math.max(0, Number(amount) || 0)).toLocaleString('en-IN')}`;
+  return formatInrFull(amount);
 }
 
 export function formatCount(value) {
@@ -325,8 +340,8 @@ export function costFit(amount, budget) {
 export function estimateCost(tool, profileInput) {
   const profile = sanitiseProfile(profileInput);
   const raw = tool.pricing.calc(profile.volume, profile) || {};
-  // Vendor prices are stored in USD; convert to INR before scoring and display.
-  const amount = Math.round(Math.max(0, Number(raw.amount) || 0) * USD_TO_INR);
+  // Vendor prices are stored in USD; convert at the current rate before scoring and display.
+  const amount = usdToInrAmount(raw.amount);
   const confidence = raw.confidence || 'low';
   return {
     amount,

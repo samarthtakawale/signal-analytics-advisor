@@ -6,8 +6,9 @@ deployment, and must-haves. It removes tools that fail a hard requirement, score
 the rest on six weighted criteria, explains the winner, compares candidates,
 builds an eight-week rollout plan, and exports a Markdown decision brief.
 
-It runs fully offline in the browser. There are no runtime dependencies, no
-tracking scripts, no accounts, and no vendor sponsorship.
+It works offline in the browser with a fixed planning rate. When online, it
+fetches a live USD→INR exchange rate. There are no accounts, tracking scripts, or
+vendor sponsorship.
 
 ## Quick start
 
@@ -15,9 +16,9 @@ Requires Node.js 20 or later (tested on Node 24).
 
 ```bash
 npm start          # http://localhost:3003
-npm test           # 19 engine and report tests
+npm test           # 20 engine and report tests
 npm run check      # syntax checks for every module, then the test suite
-npm run smoke      # 27 Playwright smoke tests in Chromium
+npm run smoke      # 33 Playwright smoke tests in Chromium
 ```
 
 `npm run smoke` needs the dev dependency and a browser once:
@@ -44,17 +45,21 @@ The smoke run starts its own server on port 4173 and does not touch port 3003.
 | `#/brief` | Research brief | Read the analysis, reference architecture, timeline, fact-check log, limits, and sources. |
 
 The selected profile, weights, compare set, plan target, and saved scenarios
-persist in `localStorage` under `signal-analytics-advisor-v1`. "Reset" buttons
-clear parts of that state. The footer action "Reset all saved data" clears the
-profile, weights, compare set, plan tool, and saved scenarios, and removes the
-stored entry. Clearing site data also returns everything to defaults.
+persist in `localStorage` under `signal-analytics-advisor-v1`, with a
+`currency: "INR"` marker. "Reset" buttons clear parts of that state. The footer
+action "Reset all saved data" clears the profile, weights, compare set, plan
+tool, and saved scenarios, and removes the stored entry. Clearing site data also
+returns everything to defaults. Saved data from before the currency marker is
+migrated once: its budgets are reset to the current default because old values
+may be USD, while other settings and saved scenarios are kept.
 
 The same state also lives in the URL hash, so the address bar is a shareable
 decision link. The app keeps the profile, custom weights, compare set, and plan
-tool in the hash as you work. Opening a link validates each value: unknown IDs,
-bad numbers, malformed weights, unknown tools, and invalid plan targets fall
-back to safe defaults. A hash with share parameters wins over saved browser
-state.
+tool in the hash as you work, plus `cur=inr` to mark the currency. Opening a link
+validates each value: unknown IDs, bad numbers, malformed weights, unknown tools,
+and invalid plan targets fall back to safe defaults. A link with no currency
+marker may hold a USD budget, so its budget is reset to the default and the user
+sees a notice. A hash with share parameters wins over saved browser state.
 
 Saved scenarios keep a named copy of the current profile and weights in the
 same browser storage. The Advisor compares up to six saved shortlists side by
@@ -91,10 +96,18 @@ Tune the feel in `POUR_SETTINGS`: `duration` (ms), `easing`, `rise` (px),
    capped at 70 so they cannot outrank confirmed list prices on cost confidence
    alone.
 
-Vendor list prices are stored in USD and converted to INR at a fixed planning
-rate for all budgets, estimates, and exports. The rate is `USD_TO_INR` in
-`src/data.js` (90 by default: ₹90 = $1). Change that one value to use another
-rate.
+Vendor prices and default budget anchors are stored in USD. `src/currency.js`
+converts them to INR for budgets, estimates, labels, prose, and exports. When
+online, the app fetches a live USD→INR rate from a public no-key endpoint
+(ExchangeRate-API, with ECB rates via Frankfurter as fallback) and caches it in
+`localStorage` for 1 hour. When offline or blocked, it uses the last cached
+rate; with no cache it uses the fixed planning fallback `DEFAULT_USD_TO_INR`
+(90, so ₹90 = $1). The footer and budget hint show the rate in use, its source,
+and its update date. Rupee text is built with `inr(usd)` from USD amounts, so a
+rate change needs no manual text edits. A live update does not rewrite a budget
+already in the profile; new profiles and Reset use the current default. To pin a
+rate (tests do this), set `localStorage['signal-usd-inr-pinned']` to the rate;
+the app then skips the network fetch.
 
 Cost estimates are planning aids, not quotes. They exclude staffing, taxes,
 implementation partners, add-ons, and most hosting unless stated. Each tool
@@ -144,15 +157,16 @@ styles.css              complete visual system, responsive layout, print rules
 server.mjs              zero-dependency static server with SPA fallback
 playwright.config.mjs   smoke test config; starts the server on port 4173
 src/
-  data.js               vendors, pricing calculators, criteria, timeline, fact checks, sources
+  data.js               vendors (USD prices), pricing calculators, criteria, timeline, fact checks, sources
+  currency.js           live USD→INR fetch, cache, fallback rate, INR formatting, rate labels
   engine.js             profile and share-link validation, weights, cost model, constraints, ranking, rollout builder
   report.js             deterministic Markdown brief builder
   icons.js              inline SVG icon map
   views-core.js         header/footer, overview, advisor, compare renderers
   views-tools.js        lab, rollout, brief, and tool-sheet renderers
   app.js                state, persistence, hash routing, events, dialog, export
-tests/engine.test.mjs   19 tests for pricing anchors, constraints, weights, ranking, rollout, report, freshness, share links, scenarios
-tests/smoke/            Playwright specs: routes, advisor, compare, lab, rollout, keyboard, persistence, mobile, visual
+tests/engine.test.mjs   20 tests for pricing anchors, constraints, weights, ranking, rollout, report, freshness, currency rate updates, share links, scenarios
+tests/smoke/            Playwright specs: routes, advisor, compare, lab, rollout, keyboard, persistence, currency, mobile, visual
   visual.spec.mjs-snapshots/  saved full-page images for the visual checks
 assets/                 bundled fonts and favicon
 qa/                     browser-check screenshots from the build loop
@@ -170,14 +184,15 @@ Architecture in brief:
   `assets/` with MIME types and `no-cache`; unknown extension-less paths fall
   back to the shell. Traversal attempts are rejected before any file read.
 - **No build step.** Native ES modules and a single stylesheet. Fonts are
-  self-hosted WOFF2 files, so the app works without external requests.
+  self-hosted WOFF2 files. The only optional external request is the exchange
+  rate fetch; the app still works offline with the cached or fixed rate.
 
 ## Testing and QA loop
 
 `npm run check` is the fast, dependency-free gate:
 
 - `node --check` parses `server.mjs` and every module in `src/`.
-- `node --test tests/*.test.mjs` runs 19 tests covering:
+- `node --test tests/*.test.mjs` runs 20 tests covering:
   - dataset completeness and unique IDs;
   - weight normalisation for every organization × job pair;
   - profile sanitisation boundaries;
@@ -191,12 +206,16 @@ Architecture in brief:
   - price and compliance freshness, including a stale-snapshot check that fails
     when the review date is more than 90 days old;
   - share-link round-trip for the profile, weights, compare set, and plan tool,
-    plus validation of invalid values;
+    plus validation of invalid values, the `cur=inr` marker, and legacy budget reset;
+  - one exchange-rate change updating costs, budget defaults, presets, prose,
+    and rate labels without code edits;
   - saved-scenario validation, duplicate ID replacement, the six-scenario cap,
     and different shortlists for different profiles;
   - side-effect safety on input objects.
 
-`npm run smoke` is the browser gate. It runs 27 Playwright tests in Chromium:
+`npm run smoke` is the browser gate. It runs 33 Playwright tests in Chromium.
+Tests pin the rate to 90 through `storageState` so screenshots and amounts stay
+deterministic.
 
   - **Routes:** all seven screens render with the right title, active nav link,
     or footer link, and route marker; header navigation works; an unknown hash
@@ -223,6 +242,10 @@ Architecture in brief:
   tool are restored after a full page reload.
 - **Reset all:** the footer action clears the profile, weights, compare set, plan
   tool, and saved scenarios, removes the stored entry, and survives a reload.
+- **Currency:** a legacy share link or saved browser data without the INR
+  marker resets its budget and shows a notice; a mocked live rate updates
+  prices, budget presets, and labels; cache reuse, endpoint fallback, fixed-rate
+  fallback, and malformed or future-dated cache entries are covered.
 - **Share links:** state changes update the URL hash; a link opened in a clean
   browser restores the profile, custom weights, compare set, and plan tool; bad
   share parameters are cleaned and fall back to safe defaults.

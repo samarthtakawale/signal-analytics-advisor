@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TOOLS, NEEDS, ORG_TYPES, CRITERIA, FACT_CHECKS, SOURCES } from '../src/data.js';
+import { TOOLS, NEEDS, ORG_TYPES, CRITERIA, FACT_CHECKS, SOURCES, setExchangeRate } from '../src/data.js';
 import {
   createDefaultProfile,
   sanitiseProfile,
@@ -18,12 +18,16 @@ import {
   formatCount,
   getTool,
   getDataFreshness,
+  getDefaultBudget,
+  getBudgetPresets,
   encodeShareState,
   decodeShareState,
   hasShareParams,
+  hasLegacyShareBudget,
   sanitiseScenarios,
   MAX_SCENARIOS,
 } from '../src/engine.js';
+import { rateLabel } from '../src/currency.js';
 import { buildMarkdownBrief } from '../src/report.js';
 
 const profile = (overrides = {}) => ({
@@ -77,6 +81,8 @@ test('profile sanitisation rejects invalid input and preserves valid values', ()
   assert.equal(valid.budget, 0);
   assert.equal(valid.mustHaves.hipaa, true);
   assert.equal(valid.mustHaves.euResidency, false);
+  assert.deepEqual(sanitiseProfile(null), createDefaultProfile());
+  assert.deepEqual(sanitiseProfile('broken'), createDefaultProfile());
 });
 
 test('cost-fit falls smoothly above budget and is 100 at or below budget', () => {
@@ -329,6 +335,7 @@ test('share links round-trip state and reject invalid values', () => {
   assert.ok(query.includes('goal=product'));
   assert.ok(query.includes('volume=10000000'));
   assert.ok(query.includes('must=hipaa,euResidency'));
+  assert.ok(query.includes('cur=inr'));
   assert.ok(query.includes('weights=goalFit:10,privacy:40,cost:5,ease:5,depth:30,ownership:10'));
   assert.ok(query.includes('compare=snowplow,hotjar'));
   assert.ok(query.includes('plan=snowplow'));
@@ -345,7 +352,7 @@ test('share links round-trip state and reject invalid values', () => {
   assert.equal(decodeShareState('foo=bar'), null);
 
   const mixed = decodeShareState(
-    'goal=moon&volume=abc&budget=-500&org=nope&deployment=moon&must=hipaa,bogus&weights=garbage&compare=ga4,notatool,ga4,hotjar,matomo,piwikpro&plan=nope',
+    'goal=moon&volume=abc&budget=-500&org=nope&deployment=moon&must=hipaa,bogus&weights=garbage&compare=ga4,notatool,ga4,hotjar,matomo,piwikpro&plan=nope&cur=inr',
   );
   assert.equal(mixed.profile.goal, 'traffic');
   assert.equal(mixed.profile.volume, 250_000);
@@ -360,6 +367,30 @@ test('share links round-trip state and reject invalid values', () => {
   const clamped = decodeShareState('weights=goalFit:80,privacy:-5,cost:5,ease:5,depth:5,ownership:5');
   assert.deepEqual(clamped.weights, { goalFit: 50, privacy: 0, cost: 5, ease: 5, depth: 5, ownership: 5 });
   assert.equal(decodeShareState('weights=goalFit:10,privacy:10').weights, null);
+
+  const legacyQuery = 'goal=product&volume=1000000&budget=5000';
+  assert.equal(hasLegacyShareBudget(legacyQuery), true);
+  assert.equal(decodeShareState(legacyQuery).profile.budget, getDefaultBudget());
+  assert.equal(hasLegacyShareBudget(query), false);
+  assert.equal(decodeShareState('goal=product&budget=5000&cur=inr').profile.budget, 5000);
+});
+
+test('one exchange rate updates costs, budget defaults, presets, and prose', () => {
+  try {
+    assert.equal(setExchangeRate(100, { live: true, source: 'Test feed', date: '26 Dec 2026' }), true);
+    assert.equal(getDefaultBudget(), 500_000);
+    assert.deepEqual(getBudgetPresets(), [0, 100_000, 500_000, 2_500_000, 10_000_000]);
+    assert.equal(estimateCost(getTool('fathom'), profile({ volume: 250_000 })).amount, 45_000);
+    assert.ok(getTool('fathom').pricing.summary.includes('₹1,500/mo'));
+    assert.ok(FACT_CHECKS.find((item) => item.id === 'fathom-pricing').finding.includes('₹1,500/mo'));
+    assert.ok(rateLabel().includes('live rate ₹100 = $1'));
+  } finally {
+    setExchangeRate(90, { live: false, source: 'Fixed planning rate' });
+  }
+  assert.equal(getDefaultBudget(), 450_000);
+  assert.equal(estimateCost(getTool('fathom'), profile({ volume: 250_000 })).amount, 40_500);
+  assert.ok(getTool('fathom').pricing.summary.includes('₹1,350/mo'));
+  assert.ok(rateLabel().includes('fixed planning rate ₹90 = $1'));
 });
 
 test('saved scenarios are validated, capped, and score separate shortlists', () => {

@@ -1,4 +1,4 @@
-import { CRITERIA } from './data.js';
+import { CRITERIA, setExchangeRate } from './data.js';
 import {
   MAX_SCENARIOS,
   createDefaultProfile,
@@ -7,10 +7,14 @@ import {
   sanitiseScenarios,
   encodeShareState,
   decodeShareState,
+  hasLegacyShareBudget,
   scoreTools,
   getTool,
   getNeed,
+  getDefaultBudget,
+  formatCurrency,
 } from './engine.js';
+import { initExchangeRate, refreshExchangeRate } from './currency.js';
 import { buildMarkdownBrief } from './report.js';
 import {
   renderHeader,
@@ -48,9 +52,16 @@ const appEl = document.getElementById('app');
 const dialogEl = document.getElementById('tool-dialog');
 const toastEl = document.getElementById('toast');
 
+// Use a cached or pinned rate before the first render; the live fetch runs after it.
+const initialRate = initExchangeRate();
+setExchangeRate(initialRate.rate, initialRate);
+
 let toastTimer = null;
 let motionCleanup = null;
+let pendingNotice = '';
+let storageNeedsPersist = false;
 let state = loadState();
+if (storageNeedsPersist) persist();
 
 function freshState() {
   return {
@@ -66,24 +77,44 @@ function loadStoredState() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
     if (!parsed) return freshState();
+    // Data saved before this marker may hold USD budgets. Reset those budgets
+    // to the current default instead of showing the old number as rupees.
+    const legacyCurrency = parsed.currency !== 'INR';
+    const withoutBudget = (value) => (value && typeof value === 'object' ? { ...value, budget: undefined } : value);
     const compare = Array.isArray(parsed.compare)
       ? [...new Set(parsed.compare.filter((id) => getTool(id)))].slice(0, 3)
       : [...DEFAULT_COMPARE];
+    if (legacyCurrency) {
+      storageNeedsPersist = true;
+      pendingNotice = `Saved budgets were reset to the default (${formatCurrency(getDefaultBudget())}/yr) because this browser data was saved before currency labels. Other settings were kept.`;
+    }
     return {
-      profile: sanitiseProfile(parsed.profile),
+      profile: sanitiseProfile(legacyCurrency ? withoutBudget(parsed.profile) : parsed.profile),
       weights: sanitiseWeights(parsed.weights),
       compare,
       planTool: getTool(parsed.planTool) ? parsed.planTool : null,
-      scenarios: sanitiseScenarios(parsed.scenarios),
+      scenarios: sanitiseScenarios(
+        legacyCurrency && Array.isArray(parsed.scenarios)
+          ? parsed.scenarios.map((item) =>
+              item && typeof item === 'object' ? { ...item, profile: withoutBudget(item.profile) } : item,
+            )
+          : parsed.scenarios,
+      ),
     };
   } catch {
     return freshState();
   }
 }
 
+function legacyShareNotice() {
+  return `This link was saved before currency labels. Its budget was reset to the default (${formatCurrency(getDefaultBudget())}/yr). Check it before sharing.`;
+}
+
 function loadState() {
   const stored = loadStoredState();
-  const shared = decodeShareState(getHashParts().query);
+  const query = getHashParts().query;
+  const shared = decodeShareState(query);
+  if (shared && hasLegacyShareBudget(query)) pendingNotice = legacyShareNotice();
   return shared ? { ...shared, scenarios: stored.scenarios } : stored;
 }
 
@@ -92,6 +123,7 @@ function persist() {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
+        currency: 'INR',
         profile: state.profile,
         weights: state.weights,
         compare: state.compare,
@@ -128,8 +160,10 @@ function syncHash(route = getRoute()) {
 }
 
 function applyHashState() {
-  const shared = decodeShareState(getHashParts().query);
-  if (shared) state = shared;
+  const query = getHashParts().query;
+  const shared = decodeShareState(query);
+  if (shared) state = { ...shared, scenarios: state.scenarios };
+  return shared && hasLegacyShareBudget(query) ? legacyShareNotice() : '';
 }
 
 function navigate(route) {
@@ -693,8 +727,9 @@ document.querySelector('.skip-link')?.addEventListener('click', (event) => {
 
 window.addEventListener('hashchange', () => {
   closeToolDialog();
-  applyHashState();
+  const notice = applyHashState();
   renderApp({ scrollTop: true, focusMain: true });
+  if (notice) showToast(notice);
 });
 
 // ── Boot ─────────────────────────────────────────────────────────────────────
@@ -703,3 +738,23 @@ if (!window.location.hash) {
   window.history.replaceState(null, '', '#/overview');
 }
 renderApp({ scrollTop: false });
+if (pendingNotice) {
+  showToast(pendingNotice);
+  pendingNotice = '';
+}
+if (initialRate.refresh) {
+  refreshExchangeRate()
+    .then((info) => {
+      const changed =
+        info.rate !== initialRate.rate ||
+        info.live !== initialRate.live ||
+        info.source !== initialRate.source ||
+        info.date !== initialRate.date;
+      if (!changed) return;
+      setExchangeRate(info.rate, info);
+      renderApp();
+    })
+    .catch(() => {
+      // Network failure keeps the cached or fixed planning rate.
+    });
+}

@@ -8,8 +8,8 @@ import {
   SOURCES,
   DATA_SNAPSHOT,
   MARKET_SHARE_NOTE,
-  USD_TO_INR,
 } from './data.js';
+import { rateLabel } from './currency.js';
 import {
   getTool,
   formatMoneyFull,
@@ -378,7 +378,7 @@ export function renderBriefPage() {
         </section>
 
         <section class="brief-section" id="brief-factcheck">
-          ${sectionHead('05 / Fact-check log', `${FACT_CHECKS.length} claims corrected or clarified.`, `Each item shows what the brief claimed, what the checked source shows, and what changed in this tool. Open an item to inspect the source. Brief quotes keep their original USD figures; checked findings are converted to INR at ₹${USD_TO_INR} = $1.`)}
+          ${sectionHead('05 / Fact-check log', `${FACT_CHECKS.length} claims corrected or clarified.`, `Each item shows what the brief claimed, what the checked source shows, and what changed in this tool. Open an item to inspect the source. Brief quotes keep their original USD figures; checked findings are converted to INR at the ${rateLabel()}.`)}
           <div class="fact-list">${factItems}</div>
         </section>
 

@@ -27,6 +27,7 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: BASE_URL,
+    storageState: resolve('tests/smoke/storage-state.json'),
     trace: 'retain-on-failure',
     launchOptions: { env: launchEnv },
   },
