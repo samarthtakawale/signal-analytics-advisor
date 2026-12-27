@@ -183,7 +183,7 @@ over-budget tool, with a prominent warning rather than a silent pass.
 | M1 Dataset and model | `src/data.js`, `src/currency.js`, `src/engine.js`, `src/report.js` | 20 passing unit/report tests |
 | M2 Experience design | `styles.css`, seven route views, tool dialog, responsive and print rules | Desktop 1440 px and mobile 390 px browser captures |
 | M3 Interaction layer | State, localStorage, routing, filters, compare, lab, rollout, export | Browser acceptance flows, persistence reload, downloads |
-| M4 QA loop | First browser pass, defect fixes, re-run, cleanup review | See section 6; 20/20 engine tests and 33/33 smoke tests pass |
+| M4 QA loop | First browser pass, defect fixes, re-run, cleanup review | See section 6; 20/20 engine tests and 35/35 smoke tests pass |
 | M5 Handoff | `server.mjs`, `README.md`, `PLAN.md`, QA screenshots, Playwright smoke suite | `npm run check`; `npm run smoke`; local server smoke checks |
 
 ## 6. Test and QA loop
@@ -332,8 +332,8 @@ in by `npm run smoke`:
 - [x] Deterministic pricing calculators with confidence labels.
 - [x] Markdown export and print support.
 - [x] 20 unit/report tests passing; syntax checks for every source module.
-- [x] 33 Playwright smoke tests passing across routes, currency migration and
-      live rate, cache and fallback paths, advisor, compare, lab, rollout,
+- [x] 35 Playwright smoke tests passing across routes, currency migration and
+      live rate, first-load default budget, cache and fallback paths, advisor, compare, lab, rollout,
       keyboard, persistence, share links, saved scenarios, reset-all, landing
       motion, mobile, and saved full-page images for all seven screens at
       desktop and mobile sizes; fixes re-verified; clean console.

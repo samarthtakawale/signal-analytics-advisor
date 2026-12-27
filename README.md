@@ -18,7 +18,7 @@ Requires Node.js 20 or later (tested on Node 24).
 npm start          # http://localhost:3003
 npm test           # 20 engine and report tests
 npm run check      # syntax checks for every module, then the test suite
-npm run smoke      # 33 Playwright smoke tests in Chromium
+npm run smoke      # 35 Playwright smoke tests in Chromium
 ```
 
 `npm run smoke` needs the dev dependency and a browser once:
@@ -104,10 +104,12 @@ online, the app fetches a live USD→INR rate from a public no-key endpoint
 rate; with no cache it uses the fixed planning fallback `DEFAULT_USD_TO_INR`
 (90, so ₹90 = $1). The footer and budget hint show the rate in use, its source,
 and its update date. Rupee text is built with `inr(usd)` from USD amounts, so a
-rate change needs no manual text edits. A live update does not rewrite a budget
-already in the profile; new profiles and Reset use the current default. To pin a
-rate (tests do this), set `localStorage['signal-usd-inr-pinned']` to the rate;
-the app then skips the network fetch.
+rate change needs no manual text edits. On a first load with no saved or
+explicit budget, the default budget follows the live rate when it arrives. A
+budget the user typed, a saved budget, or a numeric INR share budget is not
+rewritten; Reset uses the current default. To pin a rate (tests do this), set
+`localStorage['signal-usd-inr-pinned']` to the rate; the app then skips the
+network fetch.
 
 Cost estimates are planning aids, not quotes. They exclude staffing, taxes,
 implementation partners, add-ons, and most hosting unless stated. Each tool
@@ -213,7 +215,7 @@ Architecture in brief:
     and different shortlists for different profiles;
   - side-effect safety on input objects.
 
-`npm run smoke` is the browser gate. It runs 33 Playwright tests in Chromium.
+`npm run smoke` is the browser gate. It runs 35 Playwright tests in Chromium.
 Tests pin the rate to 90 through `storageState` so screenshots and amounts stay
 deterministic.
 
@@ -244,7 +246,8 @@ deterministic.
   tool, and saved scenarios, removes the stored entry, and survives a reload.
 - **Currency:** a legacy share link or saved browser data without the INR
   marker resets its budget and shows a notice; a mocked live rate updates
-  prices, budget presets, and labels; cache reuse, endpoint fallback, fixed-rate
+  prices, budget presets, labels, and the first-load default budget; typed and
+  saved budgets stay unchanged; cache reuse, endpoint fallback, fixed-rate
   fallback, and malformed or future-dated cache entries are covered.
 - **Share links:** state changes update the URL hash; a link opened in a clean
   browser restores the profile, custom weights, compare set, and plan tool; bad

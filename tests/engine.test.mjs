@@ -24,6 +24,7 @@ import {
   decodeShareState,
   hasShareParams,
   hasLegacyShareBudget,
+  hasExplicitShareBudget,
   sanitiseScenarios,
   MAX_SCENARIOS,
 } from '../src/engine.js';
@@ -370,8 +371,11 @@ test('share links round-trip state and reject invalid values', () => {
 
   const legacyQuery = 'goal=product&volume=1000000&budget=5000';
   assert.equal(hasLegacyShareBudget(legacyQuery), true);
+  assert.equal(hasExplicitShareBudget(legacyQuery), false);
   assert.equal(decodeShareState(legacyQuery).profile.budget, getDefaultBudget());
   assert.equal(hasLegacyShareBudget(query), false);
+  assert.equal(hasExplicitShareBudget(query), true);
+  assert.equal(hasExplicitShareBudget('goal=product&cur=inr'), false);
   assert.equal(decodeShareState('goal=product&budget=5000&cur=inr').profile.budget, 5000);
 });
 

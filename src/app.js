@@ -8,6 +8,7 @@ import {
   encodeShareState,
   decodeShareState,
   hasLegacyShareBudget,
+  hasExplicitShareBudget,
   scoreTools,
   getTool,
   getNeed,
@@ -60,6 +61,7 @@ let toastTimer = null;
 let motionCleanup = null;
 let pendingNotice = '';
 let storageNeedsPersist = false;
+let budgetIsDefault = false;
 let state = loadState();
 if (storageNeedsPersist) persist();
 
@@ -76,10 +78,16 @@ function freshState() {
 function loadStoredState() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-    if (!parsed) return freshState();
+    if (!parsed) {
+      budgetIsDefault = true;
+      return freshState();
+    }
     // Data saved before this marker may hold USD budgets. Reset those budgets
     // to the current default instead of showing the old number as rupees.
     const legacyCurrency = parsed.currency !== 'INR';
+    // A saved modern budget is the user's choice, even when it matches a default.
+    // This uses the same Number() check as sanitiseProfile, so null or '' stays 0.
+    budgetIsDefault = !legacyCurrency && !Number.isFinite(Number(parsed.profile?.budget));
     const withoutBudget = (value) => (value && typeof value === 'object' ? { ...value, budget: undefined } : value);
     const compare = Array.isArray(parsed.compare)
       ? [...new Set(parsed.compare.filter((id) => getTool(id)))].slice(0, 3)
@@ -102,6 +110,7 @@ function loadStoredState() {
       ),
     };
   } catch {
+    budgetIsDefault = true;
     return freshState();
   }
 }
@@ -110,12 +119,23 @@ function legacyShareNotice() {
   return `This link was saved before currency labels. Its budget was reset to the default (${formatCurrency(getDefaultBudget())}/yr). Check it before sharing.`;
 }
 
+// Only a numeric INR budget in the link is explicit. Otherwise the budget is a
+// default and should follow the live rate when it arrives.
+function setShareBudgetMode(query) {
+  const legacyBudget = hasLegacyShareBudget(query);
+  budgetIsDefault = !legacyBudget && !hasExplicitShareBudget(query);
+  return legacyBudget;
+}
+
 function loadState() {
   const stored = loadStoredState();
   const query = getHashParts().query;
   const shared = decodeShareState(query);
-  if (shared && hasLegacyShareBudget(query)) pendingNotice = legacyShareNotice();
-  return shared ? { ...shared, scenarios: stored.scenarios } : stored;
+  if (shared) {
+    if (setShareBudgetMode(query)) pendingNotice = legacyShareNotice();
+    return { ...shared, scenarios: stored.scenarios };
+  }
+  return stored;
 }
 
 function persist() {
@@ -162,8 +182,9 @@ function syncHash(route = getRoute()) {
 function applyHashState() {
   const query = getHashParts().query;
   const shared = decodeShareState(query);
-  if (shared) state = { ...shared, scenarios: state.scenarios };
-  return shared && hasLegacyShareBudget(query) ? legacyShareNotice() : '';
+  if (!shared) return '';
+  state = { ...shared, scenarios: state.scenarios };
+  return setShareBudgetMode(query) ? legacyShareNotice() : '';
 }
 
 function navigate(route) {
@@ -322,12 +343,14 @@ function syncAdvisorFormState() {
 }
 
 function applyProfileChange(patch, { resetWeights = true } = {}) {
+  const budgetChanged = 'budget' in patch && patch.budget !== state.profile.budget;
   const next = {
     ...state.profile,
     ...patch,
     mustHaves: { ...state.profile.mustHaves, ...(patch.mustHaves || {}) },
   };
   state.profile = sanitiseProfile(next);
+  if (budgetChanged) budgetIsDefault = false;
   if (resetWeights) state.weights = null;
   persist();
   refreshAdvisorResults();
@@ -340,6 +363,7 @@ function bindAdvisorForm() {
   form.addEventListener('input', (event) => {
     const target = event.target;
     if (target.id !== 'volume' && target.id !== 'budget') return;
+    if (target.id === 'budget') budgetIsDefault = false;
     if (target.value.trim() === '') return;
     const parsed = Number(target.value);
     if (!Number.isFinite(parsed)) return;
@@ -429,6 +453,7 @@ function setProfileField(field, value) {
   if (field !== 'volume' && field !== 'budget') return;
   const numeric = Number(value);
   if (!Number.isFinite(numeric)) return;
+  if (field === 'budget') budgetIsDefault = false;
   const input = document.getElementById(field);
   const clean = sanitiseProfile({ ...state.profile, [field]: numeric });
   if (input) input.value = clean[field];
@@ -627,6 +652,7 @@ function handleAction(actionEl, action, event) {
         // Storage can be blocked in private modes. The app still works in memory.
       }
       state = freshState();
+      budgetIsDefault = true;
       closeToolDialog();
       renderApp({ scrollTop: true, focusMain: true });
       showToast('All saved data cleared. Profile, weights, compare set, plan tool, and scenarios are at defaults.');
@@ -635,6 +661,7 @@ function handleAction(actionEl, action, event) {
     case 'reset-profile':
       event.preventDefault();
       state.profile = createDefaultProfile();
+      budgetIsDefault = true;
       state.weights = null;
       persist();
       renderApp();
@@ -669,6 +696,7 @@ function handleAction(actionEl, action, event) {
       const scenario = state.scenarios.find((item) => item.id === actionEl.dataset.scenario);
       if (!scenario) return;
       state.profile = sanitiseProfile(scenario.profile);
+      budgetIsDefault = false;
       const weights = sanitiseWeights(scenario.weights);
       state.weights = weights ? { ...weights } : null;
       persist();
@@ -752,6 +780,9 @@ if (initialRate.refresh) {
         info.date !== initialRate.date;
       if (!changed) return;
       setExchangeRate(info.rate, info);
+      // On a first visit the default was built at the fixed rate. Rebuild it at
+      // the live rate, but never replace a budget the user typed or saved.
+      if (budgetIsDefault) state.profile = { ...state.profile, budget: getDefaultBudget() };
       renderApp();
     })
     .catch(() => {

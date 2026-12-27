@@ -187,10 +187,20 @@ export function hasShareParams(query) {
   return SHARE_KEYS.some((key) => params.has(key));
 }
 
+function hasInrMarker(params) {
+  return (params.get('cur') || '').toLowerCase() === 'inr';
+}
+
 /** True when a link has a budget but no currency marker (made before INR labels). */
 export function hasLegacyShareBudget(query) {
   const params = new URLSearchParams(query || '');
-  return params.has('budget') && (params.get('cur') || '').toLowerCase() !== 'inr';
+  return params.has('budget') && !hasInrMarker(params);
+}
+
+/** True when a link has a numeric budget marked as INR. */
+export function hasExplicitShareBudget(query) {
+  const params = new URLSearchParams(query || '');
+  return numericParam(params, 'budget') !== undefined && hasInrMarker(params);
 }
 
 function numericParam(params, key) {
@@ -240,7 +250,7 @@ export function decodeShareState(query) {
   if (volume !== undefined) profileInput.volume = volume;
   // Budget is accepted only from links that declare INR. Older unmarked links
   // could hold USD amounts, so the budget falls back to the current default.
-  if (budget !== undefined && (params.get('cur') || '').toLowerCase() === 'inr') profileInput.budget = budget;
+  if (budget !== undefined && hasInrMarker(params)) profileInput.budget = budget;
   const profile = sanitiseProfile(profileInput);
   const weights = decodeWeightsParam(params.get('weights'));
   const compare = [
